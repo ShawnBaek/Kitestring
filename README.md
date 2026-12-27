@@ -1,4 +1,7 @@
-# Kitestring
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme-design/cover-dark.png">
+  <img src="docs/readme-design/cover.png" width="936" alt="Kitestring. As progress goes from 0 to 1, a card on a fingertip's string becomes a kite.">
+</picture>
 
 Your finger holds the string. Your views fly.
 
