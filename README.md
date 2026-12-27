@@ -73,6 +73,10 @@ extension Kite {                                         // or your own preset
 | Button press, toggle, icon | `withAnimation(.kite(.breeze))` | `.breeze` | `.light`, only if it changes something |
 | Toast, banner | `.kite(appear: .rise.pace(.gust), drag: .up)`; from above with `offsetY: -60` | `.gust` in, `.steady` out | `.success`, `.warning` or `.error` |
 | Alert, small dialog | `.kite(appear: .unfurl, dismiss: .fade)` | `.gust` in, `.breeze` out | None |
+| Popup in UIKit | `present(popup, kite: .rise, drag: .down)` | `.steady` | `.soft` on arrival |
+| Page out of a cell, UIKit | `present(page, kiteFrom: cell)` | Apple's zoom | `.soft` on arrival, `.light` when dragged back |
+| Cells of a list, UIKit | `collectionView.kite(cell, at: indexPath)` | `.steady` | None |
+| Press on a cell or button, UIKit | `cell.kitePress()` | `.breeze`, `.gust` back | None |
 | Menu, tooltip | `.kite(appear: .fade)` | `.breeze` | None |
 | Bottom card, receipt | `.kite(appear: .rise, drag: .down)` | `.steady` | `.soft` on arrival |
 | Card or photo to its page | `kiteZoom` | `.steady` | `.soft` |
@@ -119,6 +123,55 @@ card.kite(drag: .down, haptics: true)                            // UIKit
 
 Every motion can be interrupted. Reverse it halfway or catch the view while it moves,
 and it continues from where it is. Let go, and it keeps your finger's speed.
+
+## Present a popup in UIKit
+
+A floating popup that can be dragged away, which UIKit has no presentation style for:
+
+```swift
+popup.preferredContentSize = CGSize(width: 320, height: 0)   // 0: its constraints decide
+present(popup, kite: .rise, drag: .down)
+
+popup.dismiss(animated: true)                                // close it as you always do
+```
+
+A tap beside it closes it too, unless `isModalInPresentation` is set.
+
+## Lists, zooms and sheets in UIKit
+
+Keep Apple's collection view, zoom and sheet. Kitestring adds what they leave out:
+
+| | Apple does | Kitestring adds |
+| --- | --- | --- |
+| A cell opens a page | the zoom, and dragging back (iOS 18) | haptics, and a simpler version for iOS 16 and 17 |
+| The parts of that page | – | they arrive one after the other |
+| Cells | insert, delete, reorder | they arrive one after the other as you scroll, and give under the finger |
+| A sheet | detents, grabber, dragging | progress on every frame, and a haptic half way |
+
+```swift
+// Cells arrive once per place. Fast scrolling leaves them alone.
+func collectionView(_ view: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+    view.kite(cell, at: indexPath)
+}
+
+cell.kitePress()                                             // once, when the cell is made; buttons too
+
+// The cell is looked up again on the way back, so reuse is not a problem.
+present(page, kiteFrom: collectionView.cellForItem(at: indexPath), haptics: true)
+navigationController?.pushViewController(page, kiteFrom: collectionView.cellForItem(at: indexPath))
+
+// In the page's viewWillAppear:
+[titleLabel, textLabel, button].kite()
+
+// Your own sheet, set up as always:
+page.sheetPresentationController?.kiteFollow(from: 0.5, to: 0.9) { progress in
+    page.picture.alpha = progress
+}
+```
+
+`from` and `to` are how much of the screen's height the sheet covers. On iOS 16 and 17,
+`present(_:kiteFrom:)` grows and fades the whole page, without matching the cell's picture,
+and `pushViewController(_:kiteFrom:)` is a normal push.
 
 ## Turn one view into another
 
@@ -289,7 +342,7 @@ In UIKit, `kite` controls the view's `alpha`, `transform` and `isHidden`.
 
 ## Example
 
-Open `Example/KitestringExample.xcodeproj`. Listing, Basket (SwiftUI) and Parcels (UIKit) are
+Open `Example/KitestringExample.xcodeproj`. Listing, Basket (SwiftUI), Parcels and Gallery (UIKit) are
 standard screens. The wind button in each lists the lines that were added, and turns them off to compare.
 
 Launch arguments for measuring:
