@@ -55,10 +55,15 @@ private final class KiteDriver: NSObject {
     let engine = KiteEngine()
     let pan = UIPanGestureRecognizer()
     private weak var view: UIView?
+    /// Size and scale of the last frame drawn.
+    private var drawn: (size: CGSize, scale: Double)?
+    private var needsLayout = false
 
     init(_ view: UIView, shown: Bool) {
         self.view = view
         super.init()
+        // Let the parent place a view it was just given, before the view is scaled.
+        UIView.performWithoutAnimation { view.superview?.layoutIfNeeded() }
         engine.reset(shown: shown)
         engine.onRender = { [weak self] in self?.render() }
         pan.isEnabled = false
@@ -69,9 +74,29 @@ private final class KiteDriver: NSObject {
     private func render() {
         guard let view else { return }
         let pose = engine.pose
+        keepSize(of: view)
         view.isHidden = !engine.isPresent
         view.alpha = pose.opacity
         view.transform = CGAffineTransform(translationX: pose.x, y: pose.y).scaledBy(x: pose.scale, y: pose.scale)
+        drawn = (view.bounds.size, pose.scale)
+        if needsLayout, view.transform.isIdentity {
+            needsLayout = false
+            view.superview?.setNeedsLayout()
+        }
+    }
+
+    /// Some parents, such as table view cells, lay out by reading a child's `frame` and setting
+    /// it again. While the child is scaled, that makes it smaller every time. This undoes it.
+    private func keepSize(of view: UIView) {
+        guard let drawn, drawn.scale != 1, drawn.size != view.bounds.size else { return }
+        var shrunk = drawn.size
+        for _ in 1...4 {
+            shrunk = CGSize(width: shrunk.width * drawn.scale, height: shrunk.height * drawn.scale)
+            guard abs(shrunk.width - view.bounds.width) < 0.01, abs(shrunk.height - view.bounds.height) < 0.01 else { continue }
+            UIView.performWithoutAnimation { view.bounds.size = drawn.size }
+            needsLayout = true
+            return
+        }
     }
 
     @objc private func panned() {

@@ -11,6 +11,10 @@ struct ExampleApp: App {
                 case "posters": PinsDemo()
                 case "clubs": DrawerDemo()
                 case "island": MapDemo()
+                case "nearby": NearbyDemo()
+                case "listing": NavigationStack { ListingDemo() }
+                case "basket": NavigationStack { BasketDemo() }
+                case "parcels": NavigationStack { ParcelsDemo() }
                 default: HomeView()
                 }
             }

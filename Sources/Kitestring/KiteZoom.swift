@@ -39,8 +39,13 @@ extension View {
     ///
     /// Apply it to the view that fills the screen. The top of the page should look
     /// like the source. Use `kiteFollows` for the parts of the page that arrive later.
+    ///
+    /// The first page an app opens takes longer than the next ones. Pass any item as `preparing`,
+    /// such as the first of the list, to lay its page out once, unseen, while the app is idle.
+    /// `onAppear` and `task` do not run for it, but the page's `init` and `body` do.
     public func kiteZoom<Item: Identifiable, Page: View>(
         item: Binding<Item?>,
+        preparing sample: Item? = nil,
         motion: Kite = .rise,
         backdrop: KiteBackdrop = .blurred,
         radius: CGFloat = 48,
@@ -48,7 +53,7 @@ extension View {
         @ViewBuilder page: @escaping (Item) -> Page
     ) -> some View {
         modifier(ZoomModifier(
-            item: item, motion: motion, backdrop: backdrop, radius: radius, haptics: haptics, page: page
+            item: item, sample: sample, motion: motion, backdrop: backdrop, radius: radius, haptics: haptics, page: page
         ))
     }
 }
@@ -141,6 +146,12 @@ final class ZoomEngine: ObservableObject {
         if ticker == nil { ticker = Ticker { [weak self] in self?.advance(by: $0) } }
     }
 
+    /// Stands still at this point.
+    func pose(at value: Double) {
+        open.value = value
+        publish()
+    }
+
     func beginDrag() {
         ticker = nil
         warmup = nil
@@ -192,6 +203,7 @@ final class ZoomEngine: ObservableObject {
 
 private struct ZoomModifier<Item: Identifiable, Page: View>: ViewModifier {
     @Binding var item: Item?
+    let sample: Item?
     let motion: Kite
     let backdrop: KiteBackdrop
     let radius: CGFloat
@@ -232,6 +244,9 @@ private struct ZoomModifier<Item: Identifiable, Page: View>: ViewModifier {
                     }
                 }
             }
+            .background {
+                if let sample { Warmer { shown == nil ? stage(for: sample) : nil } }
+            }
             .onChange(of: item.map { AnyHashable($0.id) }) { id in
                 if haptics { motion.haptic?.play() }
                 engine.motion = motion
@@ -242,6 +257,8 @@ private struct ZoomModifier<Item: Identifiable, Page: View>: ViewModifier {
                 if !engine.isDragging { engine.head(open: id != nil) }
             }
             .onAppear {
+                WarmUp.numbers()
+                if haptics { motion.haptic?.prepare() }
                 engine.motion = motion
                 engine.onClosed = { shown = nil }
                 if let item, shown == nil {
@@ -249,6 +266,18 @@ private struct ZoomModifier<Item: Identifiable, Page: View>: ViewModifier {
                     engine.head(open: true, animated: false)
                 }
             }
+    }
+
+    /// A stage of its own, halfway open, so that every part of the page is laid out.
+    private func stage(for sample: Item) -> some View {
+        let engine = ZoomEngine()
+        engine.motion = motion
+        engine.pose(at: 0.6)
+        let size = CGSize(width: 393, height: 852)
+        return ZoomStage(
+            engine: engine, source: nil, start: nil, size: size, insets: EdgeInsets(), radius: radius,
+            close: {}, reopen: {}, page: page(sample)
+        )
     }
 }
 

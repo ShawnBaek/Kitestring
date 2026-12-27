@@ -22,7 +22,7 @@ struct PinsDemo: View {
         }
         .scrollIndicators(.hidden)
         .background(Color.white.ignoresSafeArea())
-        .kiteZoom(item: $selected, backdrop: .cleared, haptics: true) { pin in
+        .kiteZoom(item: $selected, preparing: Rehearsal.isCold ? nil : Pin.all.first, backdrop: .cleared, haptics: true) { pin in
             PinPage(pin: pin) { selected = nil }.background(ProgressProbe())
         }
         .toolbar(.hidden, for: .navigationBar)

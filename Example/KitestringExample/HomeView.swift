@@ -5,22 +5,31 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                KiteSky().frame(height: 370)
-                ScrollView {
-                    VStack(spacing: 0) {
-                        row("Stays", "A card grows into its page", "house.fill", .vermilion) { StaysDemo() }
-                        row("Posters", "Pictures leave the grid and return", "photo.fill", .sea) { PinsDemo() }
-                        row("Clubs", "A drawer, row by row", "sidebar.left", .ink) { DrawerDemo() }
-                        row("Island", "A sheet makes room for the map", "map.fill", .sun) { MapDemo() }
-                        row("Player", "A mini player opens into the full one", "play.fill", .vermilion) { PlayerDemo() }
-                        row("Trip", "A header folds away as you scroll", "mountain.2.fill", .sea) { TripDemo() }
+                KiteSky().frame(height: 330)
+                List {
+                    Section {
+                        row("Listing", "A detail page, with a scroll view", "building.2.fill", .vermilion) { ListingDemo() }
+                        row("Basket", "A list with steppers and a total", "basket.fill", .sea) { BasketDemo() }
+                        row("Parcels", "UIKit, with a table view", "shippingbox.fill", .sun) { ParcelsDemo() }
+                    } header: {
+                        Text("Your screen, a few lines more")
+                    } footer: {
+                        Text("Standard screens. Tap \(Image(systemName: "wind")) in each to see what is added, or to turn it off.")
+                    }
+                    Section("Text and small moments") {
                         row("Chat", "Someone is typing", "ellipsis", .ink) { ChatDemo() }
                         row("Split", "Digits roll, a receipt lands", "divide", .sun) { SplitDemo() }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 10)
+                    Section("From one screen to another") {
+                        row("Stays", "A card grows into its page", "house.fill", .vermilion) { StaysDemo() }
+                        row("Posters", "Pictures leave the grid and return", "photo.fill", .sea) { PinsDemo() }
+                        row("Player", "A mini player opens into the full one", "play.fill", .vermilion) { PlayerDemo() }
+                        row("Clubs", "A drawer, row by row", "sidebar.left", .ink) { DrawerDemo() }
+                        row("Island", "A sheet makes room for the map", "map.fill", .sun) { MapDemo() }
+                        row("Nearby", "A search bar grows into a page", "magnifyingglass", .sea) { NearbyDemo() }
+                    }
                 }
-                .scrollIndicators(.hidden)
+                .scrollContentBackground(.hidden)
                 .background(Color.cloud, ignoresSafeAreaEdges: .bottom)
             }
             .background(Color.sky.ignoresSafeArea())
@@ -34,23 +43,18 @@ struct HomeView: View {
         @ViewBuilder to destination: @escaping () -> Destination
     ) -> some View {
         NavigationLink { destination() } label: {
-            HStack(spacing: 16) {
-                Image(systemName: icon)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(color == .sun ? Color.ink : .white)
-                    .frame(width: 44, height: 44)
-                    .background(color, in: Diamond())
+            Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.display(19))
-                    Text(detail).font(.subheadline).foregroundStyle(Color.ink.opacity(0.65))
+                    Text(title).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
+            } icon: {
+                Image(systemName: icon).font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(color == .sun ? Color.ink : .white)
+                    .frame(width: 38, height: 38)
+                    .background(color, in: Diamond())
             }
-            .foregroundStyle(Color.ink)
-            .padding(.vertical, 13)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(SoftPress())
     }
 }
 
@@ -109,7 +113,7 @@ private struct KiteSky: View {
     }
 }
 
-private struct KiteShape: View {
+struct KiteShape: View {
     let time: Double
 
     var body: some View {
