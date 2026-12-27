@@ -21,7 +21,7 @@ struct StaysDemo: View {
             .padding(.bottom, 12)
         }
         .background(Color.cloud.ignoresSafeArea())
-        .kiteZoom(item: $selected, motion: Rehearsal.motion, haptics: true) { stay in
+        .kiteZoom(item: $selected, preparing: Rehearsal.isCold ? nil : Stay.all.first, motion: Rehearsal.motion, haptics: true) { stay in
             StayPage(stay: stay) { selected = nil }.background(ProgressProbe())
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -162,7 +162,7 @@ struct Stay: Identifiable {
 }
 
 /// Each stay is a small poster built from the palette of the app.
-private struct StayArt: View {
+struct StayArt: View {
     let stay: Stay
 
     var body: some View {

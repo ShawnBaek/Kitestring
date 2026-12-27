@@ -4,7 +4,20 @@ Your finger holds the string. Your views fly.
 
 <img src="docs/kitestring.gif" width="300" alt="A card and a poster growing into their pages and returning to their places">
 
-Scroll-driven progress and polished, interruptible motion for SwiftUI and UIKit. iOS 16+.
+Build your screens the way Apple describes, in SwiftUI or UIKit. Kitestring is a light layer
+on top: add a line, and the motion feels finished. iOS 16+.
+
+```swift
+ScrollView { … }                                     // your screen, as it is
+    .toolbar {
+        ToolbarItem(placement: .principal) {
+            Text(home.name).kiteFollows(.rise)       // rises into the bar
+        }
+    }
+    .kiteScroll(from: 0, to: 330)                    // while the finger scrolls
+```
+
+Nothing to subclass, and no container to move your views into. Remove the lines, and your screen is what it was.
 
 ## Show and hide in one line
 
@@ -66,7 +79,8 @@ extension Kite {                                         // or your own preset
 | Mini player to full player | `KiteMorph` with `travel` | `.steady` | `.rigid` halfway through a drag |
 | Side menu | `KiteDrawer`, rows with `kiteFollows(timing: .step(i))` | `.steady` | `.rigid` halfway through a drag |
 | Sheet over a map | `KiteSheet` | `.steady` | `.rigid` halfway through a drag |
-| Header that folds on scroll | `pull(scrollY, from:, to:)` | None, it follows the finger | None |
+| Search bar that grows into a page | `KiteFloatingSheet` | `.steady` | `.rigid` each time a drag passes to another stop |
+| Header, title or button that changes on scroll | `kiteScroll` with `kiteFollows` | None, it follows the finger | None |
 | Chat bubble | `.kite(appear: .rise.pace(.gust))` | `.gust` | None |
 | Waiting for a person or an AI reply | `TypingDots`, then `TypewriterText` | Built in | None |
 | Loading content | `.shimmer()` | Built in | None |
@@ -164,6 +178,9 @@ working: pulling down only closes the page when they are at the top.
 
 ## A drawer and a sheet
 
+These three hold the whole screen. Use them when no system component does what you need;
+for a normal sheet, keep `.sheet` with `presentationDetents`.
+
 ```swift
 KiteDrawer(isOpen: $isOpen) {
     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -181,10 +198,30 @@ KiteSheet(isRaised: $isRaised, top: 90, peek: 110) {
 }
 ```
 
+`KiteFloatingSheet` floats over content that stays in use, and rests at as many heights as you give it.
+Low down it is a small bar. On its way up it widens to the edges and turns solid.
+
+```swift
+@State private var stop = KiteStop.height(76)
+
+KiteFloatingSheet(stop: $stop, stops: [.height(76), .fraction(0.45), .full]) {
+    MapView()
+} accessory: {
+    MapButtons()                                                 // rides on the sheet
+} sheet: {
+    SearchBar()
+    Places().kiteFollows(.fade, timing: KiteTiming(from: 0, to: 0.3))
+}
+```
+
+Progress is spread evenly over the stops, so with three of them the middle one is always 0.5.
+If a tap also opens the keyboard, set `stop` first and focus the field about 0.35 s later:
+loading the keyboard for the first time can hold the main thread.
+
 `kiteFollows` ties any view to the progress of the zoom, drawer or sheet around it.
 For your own effects, read the same number with `@Environment(\.kiteProgress)`.
 
-`kiteZoom`, `KiteDrawer`, `KiteSheet` and `kiteFollows` are SwiftUI only for now.
+`kiteZoom`, `KiteDrawer`, `KiteSheet`, `KiteFloatingSheet` and `kiteFollows` are SwiftUI only for now.
 
 ## Text effects
 
@@ -199,7 +236,26 @@ In UIKit, wrap any of them: `KiteHostView(TypingDots())`.
 
 ## Follow the finger
 
-Give a start and an end, get progress from 0 to 1.
+Put `kiteScroll` on a `ScrollView` or `List`, and `kiteFollows` on what should move with it,
+toolbar items included. Each view can take its own part of the way:
+
+```swift
+List { … }
+    .safeAreaInset(edge: .bottom) {
+        BuyButton().kiteFollows(.rise, timing: KiteTiming(from: 0.6))
+    }
+    .kiteScroll(from: 0, to: 330)
+```
+
+In UIKit it works beside your own delegate:
+
+```swift
+tableView.kiteScroll(from: 0, to: 150) { [weak self] progress in
+    self?.header.alpha = 1 - progress
+}
+```
+
+For anything else, give a start and an end, and get progress from 0 to 1:
 
 ```swift
 let p = pull(scrollY, from: 0, to: 120)
@@ -233,10 +289,13 @@ In UIKit, `kite` controls the view's `alpha`, `transform` and `isHidden`.
 
 ## Example
 
-Open `Example/KitestringExample.xcodeproj`. Launch arguments for measuring:
+Open `Example/KitestringExample.xcodeproj`. Listing, Basket (SwiftUI) and Parcels (UIKit) are
+standard screens. The wind button in each lists the lines that were added, and turns them off to compare.
+
+Launch arguments for measuring:
 
 - `-FrameMeter YES` logs frame times, and every turn that needs more than 8.3 ms.
-- `-Rehearse stays` (or `posters`, `clubs`, `island`) opens and closes a screen by itself.
+- `-Rehearse stays` (or `posters`, `clubs`, `island`, `nearby`) opens and closes a screen by itself.
 - `-Pause 0.12` reverses each motion before it ends. `-Slow YES` lets you catch it by hand.
 
 Measure a Release build on a real iPhone. The simulator only runs at 60 Hz.

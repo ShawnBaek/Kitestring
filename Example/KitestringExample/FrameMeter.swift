@@ -77,6 +77,8 @@ struct ProgressProbe: View {
 /// Opens and closes a screen by itself, so that runs can be compared: `-Rehearse stays`.
 @MainActor
 enum Rehearsal {
+    /// `-Cold YES` opens the first page without preparing it, to compare.
+    static var isCold: Bool { UserDefaults.standard.bool(forKey: "Cold") }
     static var name: String? { UserDefaults.standard.string(forKey: "Rehearse") }
 
     /// `-Slow YES` stretches the motion, to catch it halfway by hand.
