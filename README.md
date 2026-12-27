@@ -80,6 +80,10 @@ targets: [
 Something is hidden, and a button brings it on the screen. Without Kitestring it is suddenly there.
 With it, it floats up into place, and leaves the same way.
 
+<p align="center">
+  <img src="docs/first-line.webp" width="560" alt="The same button, twice. Without Kitestring the message is suddenly there. With Kitestring it floats up into place, and leaves the same way.">
+</p>
+
 **SwiftUI**
 
 ```swift
@@ -1006,7 +1010,7 @@ are standard screens. Places shows the KitestringUI sheets and drawer in UIKit, 
 Launch arguments for measuring:
 
 - `-FrameMeter YES` logs frame times, and every turn that needs more than 8.3 ms.
-- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`, `basket`, `chat`, `split`, `places`) opens and closes a screen by itself.
+- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`, `basket`, `chat`, `split`, `places`, `first`) opens and closes a screen by itself.
 - `-Pause 0.12` reverses each motion before it ends. `-Slow YES` lets you catch it by hand.
 
 Measure a Release build on a real iPhone. The simulator only runs at 60 Hz.

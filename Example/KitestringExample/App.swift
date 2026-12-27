@@ -18,6 +18,7 @@ struct ExampleApp: App {
                 case "parcels": NavigationStack { ParcelsDemo() }
                 case "trip": NavigationStack { TripDemo() }
                 case "chat": NavigationStack { ChatDemo() }
+                case "first": FirstLineDemo()
                 case "places": PlacesDemo()
                 case "split": NavigationStack { SplitDemo() }
                 case "gallery": NavigationStack { GalleryDemo() }
