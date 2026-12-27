@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 struct ChatDemo: View {

@@ -15,11 +15,11 @@ public struct KiteBackdrop: Adjustable, Equatable {
     }
 
     /// Goes out of focus.
-    public static let blurred = KiteBackdrop(blur: 14, veil: .white.opacity(0.35))
+    public static let blurred = KiteBackdrop(blur: 14, veil: Color(uiColor: .systemBackground).opacity(0.35))
     /// Turns darker.
     public static let dimmed = KiteBackdrop(veil: .black.opacity(0.35))
-    /// Fades to white, as if only the opened item were left.
-    public static let cleared = KiteBackdrop(veil: .white)
+    /// Fades to the background colour, white or black in dark mode, as if only the opened item were left.
+    public static let cleared = KiteBackdrop(veil: Color(uiColor: .systemBackground))
 }
 
 extension View {

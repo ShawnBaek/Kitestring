@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// A plain `List` with steppers, a total and a message.

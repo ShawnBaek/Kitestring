@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// The page slides aside with the finger, and the menu arrives row by row.

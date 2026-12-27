@@ -12,7 +12,7 @@
 		A00000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KitestringExample.app; sourceTree = BUILT_PRODUCTS_DIR;};
 		A00000000000000000000007 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
 		A00000000000000000000008 = {isa = XCLocalSwiftPackageReference; relativePath = "..";};
-		A00000000000000000000009 = {isa = XCSwiftPackageProductDependency; productName = Kitestring;};
+		A00000000000000000000009 = {isa = XCSwiftPackageProductDependency; productName = KitestringUI;};
 		A0000000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A0000000000000000000000B); runOnlyForDeploymentPostprocessing = 0;};
 		A0000000000000000000000B = {isa = PBXBuildFile; productRef = A00000000000000000000009;};
 		A0000000000000000000000C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};

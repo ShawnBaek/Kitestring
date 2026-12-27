@@ -54,6 +54,7 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
                 behind.frame(maxWidth: .infinity, maxHeight: .infinity)
                 sheet
                     .frame(width: proxy.size.width, height: proxy.size.height - top)
+                    .overlay(alignment: .top) { handle }
                     .mask { shape.ignoresSafeArea(edges: .bottom) }
                     .background {
                         shape.fill(.background).shadow(color: .black.opacity(0.16), radius: 18)
@@ -80,6 +81,17 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
             progress.motion = motion
             progress.haptics = haptics
         }
+    }
+
+    /// Nothing to see: lets VoiceOver raise and lower the sheet, with a swipe up or down.
+    private var handle: some View {
+        Color.clear
+            .frame(width: 80, height: 16)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel("Sheet height")
+            .accessibilityValue(isRaised ? "2 of 2" : "1 of 2")
+            .accessibilityAdjustableAction { isRaised = $0 == .increment }
     }
 }
 #endif

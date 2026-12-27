@@ -1,6 +1,6 @@
 #if os(iOS)
 import XCTest
-@testable import Kitestring
+@testable import KitestringUI
 
 @MainActor
 final class KiteFloatingSheetTests: XCTestCase {

@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// A search bar floats over the map, grows into a card, and fills the screen when you search.

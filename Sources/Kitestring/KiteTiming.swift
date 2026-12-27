@@ -18,13 +18,13 @@ public struct KiteTiming: Sendable {
         return KiteTiming(from: start, to: min(start + 0.4, 1), curve: .easeOut)
     }
 
-    func callAsFunction(_ progress: Double) -> Double {
+    package func callAsFunction(_ progress: Double) -> Double {
         // The full range keeps a spring's overshoot.
         if from == 0, to == 1, progress < 0 || progress > 1 { return progress }
         return pull(progress, from: from, to: to, curve: curve)
     }
 }
 
-func mix<Value: BinaryFloatingPoint>(_ a: Value, _ b: Value, _ t: Double) -> Value {
+package func mix<Value: BinaryFloatingPoint>(_ a: Value, _ b: Value, _ t: Double) -> Value {
     a + (b - a) * Value(t)
 }
