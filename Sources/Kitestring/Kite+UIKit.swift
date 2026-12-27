@@ -12,6 +12,7 @@ extension UIView {
     /// Controls `alpha`, `transform` and `isHidden`, so leave those alone.
     ///
     /// - Parameters:
+    ///   - delay: Seconds to wait before appearing. Not used when the view is already on its way.
     ///   - dismiss: Also used when the user drags the view away. `nil` keeps the last one.
     ///   - drag: Lets the user drag the view away, such as `.down`. `nil` keeps the last one.
     ///   - haptics: Plays the haptics of the motions used. `nil` keeps the last value.
@@ -19,6 +20,7 @@ extension UIView {
     public func kite(
         isShown: Bool = true,
         appear: Kite = .rise,
+        after delay: Double = 0,
         dismiss: Kite? = nil,
         drag: KiteDrag? = nil,
         haptics: Bool? = nil,
@@ -37,15 +39,34 @@ extension UIView {
         if isShown {
             // The view was hidden by other code.
             if isHidden { driver.engine.reset(shown: false) }
-            driver.engine.show(appear)
+            driver.engine.show(appear, after: delay)
         } else {
             driver.engine.hide()
         }
     }
 
+    /// Ends any motion with the view in its place.
+    func kiteSettle() { kiteDriver?.engine.reset(shown: true) }
+
     private var kiteDriver: KiteDriver? {
         get { objc_getAssociatedObject(self, &KiteDriver.key) as? KiteDriver }
         set { objc_setAssociatedObject(self, &KiteDriver.key, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+}
+
+extension Collection where Element: UIView {
+    /// Shows views one after the other, such as the parts of a page that arrive with it.
+    ///
+    ///     override func viewWillAppear(_ animated: Bool) {
+    ///         super.viewWillAppear(animated)
+    ///         [titleLabel, textLabel, button].kite()
+    ///     }
+    ///
+    /// Works with any way the page is shown: a push, a sheet or a zoom.
+    /// Views that are already there stay as they are.
+    @MainActor
+    public func kite(appear: Kite = .rise, after delay: Double = 0.1, gap: Double = 0.05) {
+        for (index, view) in enumerated() { view.kite(appear: appear, after: delay + Double(index) * gap) }
     }
 }
 

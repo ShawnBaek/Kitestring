@@ -15,6 +15,7 @@ struct ExampleApp: App {
                 case "listing": NavigationStack { ListingDemo() }
                 case "basket": NavigationStack { BasketDemo() }
                 case "parcels": NavigationStack { ParcelsDemo() }
+                case "gallery": NavigationStack { GalleryDemo() }
                 default: HomeView()
                 }
             }

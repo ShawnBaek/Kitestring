@@ -21,6 +21,8 @@ final class KiteEngine: ObservableObject {
     var dismissKite = Kite.reelIn
     var dragSettings = KiteDrag.down
     var playsHaptics = false
+    /// Whether a dragged view goes away from where it was let go, or to its own place.
+    var leavesFromDrag = true
     var onRender: (() -> Void)?
     var onHidden: (() -> Void)?
     /// Replaced by tests.
@@ -34,11 +36,14 @@ final class KiteEngine: ObservableObject {
     private var isPastDistance = false
     private var arrival: (haptic: Haptic, remaining: Double)?
     private var ticker: Ticker?
+    /// Seconds to stay away before appearing.
+    private var wait = 0.0
 
     /// Puts the engine at rest without animating.
     func reset(shown: Bool) {
         ticker = nil
         arrival = nil
+        wait = 0
         isDragging = false
         isShown = shown
         x = Spring(0)
@@ -49,7 +54,7 @@ final class KiteEngine: ObservableObject {
         publish()
     }
 
-    func show(_ kite: Kite) {
+    func show(_ kite: Kite, after delay: Double = 0) {
         guard !isShown else { return }
         isShown = true
         let kite = kite.resolved
@@ -59,6 +64,7 @@ final class KiteEngine: ObservableObject {
             scale = Spring(kite.scale)
             opacity = Spring(kite.opacity)
             isPresent = true
+            wait = delay
         }
         aim(Pose(), kite)
         // The spring is visually home at about 70% of its duration.
@@ -70,9 +76,10 @@ final class KiteEngine: ObservableObject {
         isShown = false
         isDragging = false
         arrival = nil
+        wait = 0
         let kite = dismissKite.resolved
         // After a drag, keep going from where the finger let go.
-        let past = max(along, 0)
+        let past = leavesFromDrag ? max(along, 0) : 0
         let (dx, dy) = dragSettings.isVertical
             ? (0, past * dragSettings.sign) : (past * dragSettings.sign, 0)
         aim(Pose(x: dx + kite.offsetX, y: dy + kite.offsetY, scale: kite.scale, opacity: kite.opacity), kite)
@@ -123,6 +130,10 @@ final class KiteEngine: ObservableObject {
 
     /// Moves time forward. Called by the display link, and directly by tests.
     func advance(by time: Double) {
+        if wait > 0 {
+            wait -= time
+            return
+        }
         let held = isDragging ? dragAxis : nil
         var settled = true
         for (spring, tolerance) in [(\KiteEngine.x, 0.1), (\.y, 0.1), (\.scale, 0.001), (\.opacity, 0.001)]

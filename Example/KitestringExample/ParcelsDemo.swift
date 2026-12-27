@@ -52,6 +52,20 @@ final class ParcelsViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        let parcel = parcels[indexPath.row]
+        let popup = ParcelViewController(name: parcel.name, place: parcel.place, isHere: parcel.isHere) { [weak self] in
+            self?.toggle(indexPath)
+        }
+        if on {
+            // Kitestring: a popup that can be dragged away.
+            present(popup, kite: .rise, drag: .down, haptics: true)
+        } else {
+            popup.sheetPresentationController?.detents = [.medium()]
+            present(popup, animated: true)
+        }
+    }
+
+    private func toggle(_ indexPath: IndexPath) {
         parcels[indexPath.row].isHere.toggle()
         let parcel = parcels[indexPath.row]
         if let cell = tableView.cellForRow(at: indexPath) {
@@ -138,10 +152,78 @@ final class ParcelsViewController: UITableViewController {
     }
 
     static let lines = [
+        ("A popup that can be dragged away", "present(popup, kite: .rise, drag: .down)"),
         ("The header follows the finger", "tableView.kiteScroll(from: 0, to: 150) { … }"),
         ("The tick grows into place", "tick.kite(appear: .unfurl)"),
         ("A banner that can be pushed away", "banner.kite(drag: .down, haptics: true)"),
     ]
+}
+
+/// A plain view controller. It closes itself with `dismiss(animated:)`, as any other.
+private final class ParcelViewController: UIViewController {
+    private let name, place: String
+    private let isHere: Bool
+    private let onToggle: () -> Void
+
+    init(name: String, place: String, isHere: Bool, onToggle: @escaping () -> Void) {
+        (self.name, self.place, self.isHere, self.onToggle) = (name, place, isHere, onToggle)
+        super.init(nibName: nil, bundle: nil)
+        preferredContentSize = CGSize(width: 320, height: 0)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        view.layer.cornerRadius = 32
+        view.layer.cornerCurve = .continuous
+
+        let picture = UIImageView(image: UIImage(
+            systemName: "shippingbox.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 64)
+        ))
+        picture.tintColor = UIColor(.sun)
+        let title = label(name, .title2)
+        let detail = label(isHere ? "Received" : place, .body)
+        detail.textColor = .secondaryLabel
+
+        var configuration = UIButton.Configuration.borderedProminent()
+        configuration.title = isHere ? "Not here yet" : "I have it"
+        configuration.buttonSize = .large
+        configuration.cornerStyle = .capsule
+        configuration.baseBackgroundColor = UIColor(.sea)
+        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            dismiss(animated: true, completion: onToggle)
+        })
+
+        let stack = UIStackView(arrangedSubviews: [picture, title, detail, button])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 8
+        stack.setCustomSpacing(20, after: picture)
+        stack.setCustomSpacing(28, after: detail)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        let bottom = stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -24)
+        bottom.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 32),
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            bottom,
+            button.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+    }
+
+    private func label(_ text: String, _ style: UIFont.TextStyle) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .preferredFont(forTextStyle: style)
+        label.adjustsFontForContentSizeCategory = true
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        return label
+    }
 }
 
 /// The bridge from the SwiftUI list of samples.
