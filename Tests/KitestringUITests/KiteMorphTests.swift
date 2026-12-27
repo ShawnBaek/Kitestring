@@ -1,7 +1,7 @@
 #if os(iOS)
 import UIKit
 import XCTest
-@testable import Kitestring
+@testable import KitestringUI
 
 @MainActor
 final class KiteMorphTests: XCTestCase {

@@ -62,7 +62,7 @@ public final class KiteProgress: ObservableObject {
         head(spring.value + velocity * 0.15 > 0.5, animated: true)
     }
 
-    func advance(by time: Double) {
+    package func advance(by time: Double) {
         spring.advance(by: time)
         if spring.settle(within: 0.0005) { ticker = nil }
         publish()

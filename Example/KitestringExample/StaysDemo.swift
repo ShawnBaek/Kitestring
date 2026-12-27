@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// A card grows into its page, and the list behind goes out of focus.

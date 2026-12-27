@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// A detail page made of standard parts: a scroll view, a navigation bar and a button.

@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// A sheet over a map. What the map needs appears as the sheet makes room for it.

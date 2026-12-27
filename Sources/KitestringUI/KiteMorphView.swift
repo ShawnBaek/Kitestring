@@ -1,5 +1,4 @@
 #if os(iOS)
-import ObjectiveC
 import UIKit
 
 /// Turns one view into another, element by element. Subviews with the same `kiteID`
@@ -130,19 +129,11 @@ public final class KiteMorphView: UIView {
 }
 
 extension UIView {
-    /// Pairs this view with the one that has the same ID on the other side of a `KiteMorphView`.
-    public var kiteID: AnyHashable? {
-        get { objc_getAssociatedObject(self, &kiteIDKey) as? AnyHashable }
-        set { objc_setAssociatedObject(self, &kiteIDKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
-    }
-
     /// Tagged views from back to front.
     fileprivate var kiteElements: [(id: AnyHashable, view: UIView)] {
         (kiteID.map { [($0, self)] } ?? []) + subviews.flatMap(\.kiteElements)
     }
 }
-
-@MainActor private var kiteIDKey: UInt8 = 0
 
 /// One moving element: a box with interpolated styling, and the content on top of it.
 @MainActor

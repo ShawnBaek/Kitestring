@@ -4,10 +4,10 @@ import UIKit
 /// Calls back on every frame until released. All tickers share one display link,
 /// as Apple recommends, and the link only exists while something moves.
 @MainActor
-final class Ticker {
+package final class Ticker {
     fileprivate let tick: @MainActor (Double) -> Void
 
-    init(_ tick: @escaping @MainActor (Double) -> Void) {
+    package init(_ tick: @escaping @MainActor (Double) -> Void) {
         self.tick = tick
         FrameClock.shared.add(self)
     }

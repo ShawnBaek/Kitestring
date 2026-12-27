@@ -9,6 +9,26 @@ final class KiteZoomTests: XCTestCase {
         for _ in 0..<Int(seconds * 120) { engine.advance(by: 1 / 120) }
     }
 
+    func testBackdropsFollowDarkMode() {
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        for backdrop in [KiteBackdrop.blurred, .cleared] {
+            var white: CGFloat = 1
+            UIColor(backdrop.veil).resolvedColor(with: dark).getWhite(&white, alpha: nil)
+            XCTAssertLessThan(white, 0.2)
+        }
+    }
+
+    func testSidewaysScrollViewsGiveWayAtBothEnds() {
+        let scroll = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        scroll.contentSize = CGSize(width: 300, height: 100)
+        let (right, left) = (CGPoint(x: 300, y: 0), CGPoint(x: -300, y: 0))
+        XCTAssertTrue(KitePan.Coordinator.isAtStart(scroll, right))
+        XCTAssertFalse(KitePan.Coordinator.isAtStart(scroll, left))
+        scroll.contentOffset.x = 200
+        XCTAssertFalse(KitePan.Coordinator.isAtStart(scroll, right))
+        XCTAssertTrue(KitePan.Coordinator.isAtStart(scroll, left))
+    }
+
     func testOpensAtTheSystemPaceAndReportsClosing() {
         let engine = ZoomEngine()
         var closed = 0

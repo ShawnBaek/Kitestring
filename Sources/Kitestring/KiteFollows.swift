@@ -24,7 +24,7 @@ struct ContainerProgressKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// Progress of the surrounding `kiteZoom`, `KiteDrawer` or `KiteSheet`: 0 closed, 1 open.
-    public internal(set) var kiteProgress: Double {
+    public package(set) var kiteProgress: Double {
         get { self[ContainerProgressKey.self] }
         set { self[ContainerProgressKey.self] = newValue }
     }

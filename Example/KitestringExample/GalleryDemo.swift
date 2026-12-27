@@ -58,7 +58,7 @@ final class GalleryViewController: UICollectionViewController {
         ("A cell gives under the finger", "cell.kitePress()"),
         ("The page grows out of the picture", "present(page, kiteFrom: cell.picture)"),
         ("Its parts arrive after it", "[titleLabel, noteLabel, button].kite()"),
-        ("The picture follows the sheet", "sheet.kiteFollow(from: 0.5, to: 0.9) { … }"),
+        ("The picture follows the sheet", "sheet.kiteProgress(from: 0.5, to: 0.9) { … }"),
     ]
 }
 
@@ -167,7 +167,7 @@ private final class StayViewController: UIViewController {
         sheet?.detents = [.medium(), .large()]
         sheet?.prefersGrabberVisible = true
         // Kitestring: the picture follows the sheet on its way up.
-        if on { sheet?.kiteFollow(haptics: true) { [weak rooms] in rooms?.open($0) } } else { rooms.open(1) }
+        if on { sheet?.kiteProgress(haptics: true) { [weak rooms] in rooms?.open($0) } } else { rooms.open(1) }
         present(rooms, animated: true)
     }
 }

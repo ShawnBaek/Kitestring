@@ -18,6 +18,7 @@ public struct KiteDrawer<Menu: View, Page: View>: View {
     private let menu: Menu
     private let page: Page
     @StateObject private var progress: KiteProgress
+    @Environment(\.layoutDirection) private var direction
 
     /// - Parameters:
     ///   - width: How far the page moves aside.
@@ -45,6 +46,8 @@ public struct KiteDrawer<Menu: View, Page: View>: View {
 
     public var body: some View {
         let p = progress.value
+        // The page moves the other way in right-to-left languages, and so must the finger.
+        let side: CGFloat = direction == .rightToLeft ? -1 : 1
         let shape = RoundedRectangle(cornerRadius: radius * pull(p, from: 0, to: 0.08), style: .continuous)
         ZStack(alignment: .leading) {
             menu
@@ -74,12 +77,12 @@ public struct KiteDrawer<Menu: View, Page: View>: View {
         .background(KitePan(
             canBegin: { _, velocity in
                 guard abs(velocity.x) > abs(velocity.y) else { return false }
-                return velocity.x > 0 ? progress.value < 0.99 : progress.value > 0.01
+                return velocity.x * side > 0 ? progress.value < 0.99 : progress.value > 0.01
             },
             began: progress.beginDrag,
-            moved: { progress.drag(by: $0.x / width) },
+            moved: { progress.drag(by: $0.x * side / width) },
             ended: { velocity in
-                progress.endDrag(velocity: velocity.x / width)
+                progress.endDrag(velocity: velocity.x * side / width)
                 if isOpen != progress.isOpen { isOpen = progress.isOpen }
             }
         ))

@@ -1,4 +1,4 @@
-import Kitestring
+import KitestringUI
 import SwiftUI
 
 /// A picture leaves the grid, fills the screen, and goes back to its own gap.

@@ -7,7 +7,7 @@ extension UISheetPresentationController {
     ///
     ///     let sheet = page.sheetPresentationController
     ///     sheet?.detents = [.medium(), .large()]
-    ///     sheet?.kiteFollow(from: 0.5, to: 0.9) { progress in
+    ///     sheet?.kiteProgress(from: 0.5, to: 0.9) { progress in
     ///         page.picture.alpha = progress
     ///     }
     ///     present(page, animated: true)
@@ -19,7 +19,7 @@ extension UISheetPresentationController {
     ///   - start: How much of the screen's height the sheet covers at 0.
     ///   - end: How much of it the sheet covers at 1.
     ///   - haptics: Plays a haptic when the sheet passes the middle.
-    public func kiteFollow(
+    public func kiteProgress(
         from start: Double = 0.5, to end: Double = 0.9, haptics: Bool = false, onChange: @escaping (Double) -> Void
     ) {
         (objc_getAssociatedObject(self, &SheetFollower.key) as? SheetFollower)?.removeFromSuperview()

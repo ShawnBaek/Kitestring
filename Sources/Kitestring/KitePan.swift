@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A pan that works together with scroll views inside: it only takes over
 /// when they cannot scroll further in that direction.
-struct KitePan: UIViewRepresentable {
+package struct KitePan: UIViewRepresentable {
     var isEnabled = true
     /// Receives the touch in the coordinates of this view, and its velocity.
     var canBegin: (CGPoint, CGPoint) -> Bool
@@ -12,28 +12,39 @@ struct KitePan: UIViewRepresentable {
     /// Receives the velocity in points per second.
     var ended: (CGPoint) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    package init(
+        isEnabled: Bool = true, canBegin: @escaping (CGPoint, CGPoint) -> Bool, began: @escaping () -> Void,
+        moved: @escaping (CGPoint) -> Void, ended: @escaping (CGPoint) -> Void
+    ) {
+        self.isEnabled = isEnabled
+        self.canBegin = canBegin
+        self.began = began
+        self.moved = moved
+        self.ended = ended
+    }
 
-    func makeUIView(context: Context) -> Anchor {
+    package func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    package func makeUIView(context: Context) -> Anchor {
         let view = Anchor()
         view.isUserInteractionEnabled = false
         view.coordinator = context.coordinator
         return view
     }
 
-    func updateUIView(_ view: Anchor, context: Context) {
+    package func updateUIView(_ view: Anchor, context: Context) {
         context.coordinator.pan = self
         context.coordinator.recognizer.isEnabled = isEnabled
     }
 
-    static func dismantleUIView(_ view: Anchor, coordinator: Coordinator) {
+    package static func dismantleUIView(_ view: Anchor, coordinator: Coordinator) {
         coordinator.recognizer.view?.removeGestureRecognizer(coordinator.recognizer)
     }
 
-    final class Anchor: UIView {
+    package final class Anchor: UIView {
         weak var coordinator: Coordinator?
 
-        override func didMoveToWindow() {
+        package override func didMoveToWindow() {
             super.didMoveToWindow()
             guard let coordinator else { return }
             coordinator.anchor = self
@@ -47,7 +58,7 @@ struct KitePan: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    package final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var pan: KitePan
         weak var anchor: UIView?
         let recognizer = UIPanGestureRecognizer()
@@ -74,7 +85,7 @@ struct KitePan: UIViewRepresentable {
             }
         }
 
-        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        package func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard let anchor, let root = recognizer.view else { return false }
             let velocity = recognizer.velocity(in: nil)
             guard pan.canBegin(recognizer.location(in: anchor), velocity) else { return false }
@@ -86,7 +97,7 @@ struct KitePan: UIViewRepresentable {
             return true
         }
 
-        /// Whether a scroll view has nothing left to show when pulled down or right.
+        /// Whether a scroll view has nothing left to show when pulled down, right or left.
         static func isAtStart(_ scroll: UIScrollView, _ velocity: CGPoint) -> Bool {
             let inset = scroll.adjustedContentInset
             if abs(velocity.y) > abs(velocity.x) {
@@ -94,11 +105,13 @@ struct KitePan: UIViewRepresentable {
                 return velocity.y < 0 || !scrolls || scroll.contentOffset.y <= 1 - inset.top
             }
             let scrolls = scroll.contentSize.width + inset.left + inset.right > scroll.bounds.width + 1
-            return !scrolls || (velocity.x > 0 && scroll.contentOffset.x <= 1 - inset.left)
+            if !scrolls { return true }
+            let end = scroll.contentSize.width + inset.right - scroll.bounds.width
+            return velocity.x > 0 ? scroll.contentOffset.x <= 1 - inset.left : scroll.contentOffset.x >= end - 1
         }
 
         /// Scroll views and the swipe back wait for the answer; the screen edge stays with the system.
-        func gestureRecognizer(
+        package func gestureRecognizer(
             _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
         ) -> Bool {
             other is UIPanGestureRecognizer && !(other is UIScreenEdgePanGestureRecognizer)
