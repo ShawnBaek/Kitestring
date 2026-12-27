@@ -14,9 +14,9 @@ struct ListingDemo: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                StayArt(stay: home)
+                Photo(home.photo)
                     .frame(height: 440)
-                    .background(alignment: .top) { Color.vermilion.frame(height: 600).offset(y: -599) }
+                    .background(alignment: .top) { Color(red: 0.73, green: 0.71, blue: 0.70).frame(height: 600).offset(y: -599) }
                     .added(on) { $0.kiteFollows(.fade.with(\.offsetY, 150), timing: KiteTiming(), reversed: true) }
                 facts
                     .padding(.horizontal, 20)

@@ -9,7 +9,7 @@ struct PinsDemo: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 BackButton().shadow(color: .ink.opacity(0.14), radius: 8, y: 2)
-                Text("Posters").font(.display(30, .heavy))
+                Text("Pins").font(.display(30, .heavy))
                 HStack(alignment: .top, spacing: 10) {
                     column(Pin.all.filter { $0.id % 2 == 0 })
                     column(Pin.all.filter { $0.id % 2 == 1 })
@@ -36,10 +36,10 @@ struct PinsDemo: View {
         VStack(spacing: 10) {
             ForEach(pins) { pin in
                 Button { selected = pin } label: {
-                    Poster(pin: pin).aspectRatio(pin.ratio, contentMode: .fit).kiteSource(pin.id, radius: 18)
+                    Photo(pin.photo).aspectRatio(pin.ratio, contentMode: .fit).kiteSource(pin.id, radius: 18)
                 }
                 .buttonStyle(SoftPress())
-                .accessibilityLabel(pin.words.replacingOccurrences(of: "\n", with: " "))
+                .accessibilityLabel(pin.title)
             }
         }
     }
@@ -54,7 +54,7 @@ private struct PinPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Poster(pin: pin).aspectRatio(pin.ratio, contentMode: .fit)
+                Photo(pin.photo).aspectRatio(pin.ratio, contentMode: .fit)
                     .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 30, bottomTrailingRadius: 30, style: .continuous))
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 10) {
@@ -74,8 +74,14 @@ private struct PinPage: View {
                     }
                     .buttonStyle(SoftPress())
                     Text(pin.title).font(.display(21))
-                    Text("Three colours, one idea. Printed on heavy paper and pinned above the desk.")
-                        .foregroundStyle(Color.ink.opacity(0.65))
+                    Text(pin.note).foregroundStyle(Color.ink.opacity(0.65))
+                    HStack(spacing: 12) {
+                        Text(pin.by.prefix(1)).font(.headline).frame(width: 44, height: 44).background(Color.sky, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(pin.by).font(.subheadline.weight(.semibold))
+                            Text("Photographer, Unsplash").font(.footnote).foregroundStyle(Color.ink.opacity(0.65))
+                        }
+                    }
                 }
                 .padding(20)
                 .kiteFollows(.rise, timing: KiteTiming(from: 0.5))
@@ -100,57 +106,16 @@ private struct PinPage: View {
 
 struct Pin: Identifiable {
     let id: Int
-    let title, words: String
+    let title, note, by: String
     let ratio: CGFloat
-    let colors: [Color]
+    var photo: String { "pin-\(id)" }
 
     static let all = [
-        Pin(id: 0, title: "Hold on loosely", words: "Hold\non\nloosely", ratio: 0.66, colors: [.vermilion, .sun, .cloud]),
-        Pin(id: 1, title: "Good wind", words: "Good\nwind", ratio: 0.95, colors: [.sky, .sea, .ink]),
-        Pin(id: 2, title: "Look up", words: "Look\nup", ratio: 0.9, colors: [.sun, .ink, .ink]),
-        Pin(id: 3, title: "No strings", words: "No\nstrings", ratio: 0.62, colors: [.ink, .vermilion, .sun]),
-        Pin(id: 4, title: "Sunday sky", words: "Sunday\nsky", ratio: 0.72, colors: [.sea, .sky, .cloud]),
-        Pin(id: 5, title: "Stay out late", words: "Stay\nout\nlate", ratio: 0.8, colors: [.cloud, .vermilion, .ink]),
+        Pin(id: 0, title: "Poppy, from below", note: "Lie down in the grass and wait for the sun to come through.", by: "Darren Richardson", ratio: 0.66),
+        Pin(id: 1, title: "Six sides, all the way down", note: "Lean over the rail and look straight at the middle.", by: "Faris Mohammed", ratio: 0.95),
+        Pin(id: 2, title: "Yellow on red", note: "Three flowers, one vase, and no more than three colours.", by: "Townsend Walton", ratio: 0.9),
+        Pin(id: 3, title: "First one up", note: "They leave before six, while the air is still cold.", by: "Timur Kozmenko", ratio: 0.62),
+        Pin(id: 4, title: "Two kites", note: "Steady wind, a long string, and nowhere to be.", by: "Connor Gan", ratio: 0.72),
+        Pin(id: 5, title: "Four in the afternoon", note: "Turn the chair to the window and leave the blinds half open.", by: "Afif Ramdhasuma", ratio: 0.8),
     ]
-}
-
-private struct Poster: View {
-    let pin: Pin
-
-    var body: some View {
-        Canvas { context, size in
-            let (w, h) = (size.width, size.height)
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(pin.colors[0]))
-            let accent = GraphicsContext.Shading.color(pin.colors[1])
-            switch pin.id % 3 {
-            case 0:
-                for ring in 0..<4 {
-                    let r = w * (0.52 - Double(ring) * 0.12)
-                    context.stroke(
-                        Path(ellipseIn: CGRect(x: w * 0.62 - r, y: h * 0.80 - r, width: r * 2, height: r * 2)),
-                        with: accent, lineWidth: w * 0.06
-                    )
-                }
-            case 1:
-                for line in 0..<6 {
-                    var path = Path()
-                    let y = h * (0.62 + Double(line) * 0.07)
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addCurve(to: CGPoint(x: w, y: y - h * 0.05),
-                                  control1: CGPoint(x: w * 0.35, y: y - h * 0.16), control2: CGPoint(x: w * 0.6, y: y + h * 0.12))
-                    context.stroke(path, with: accent, lineWidth: w * 0.035)
-                }
-            default:
-                context.fill(Path { path in
-                    path.addLines([CGPoint(x: w * 0.60, y: h * 0.58), CGPoint(x: w * 0.88, y: h * 0.72),
-                                   CGPoint(x: w * 0.60, y: h * 0.96), CGPoint(x: w * 0.32, y: h * 0.72)])
-                    path.closeSubpath()
-                }, with: accent)
-            }
-            context.draw(
-                Text(pin.words).font(.display(w * 0.15, .black)).foregroundStyle(pin.colors[2]),
-                at: CGPoint(x: w * 0.08, y: w * 0.14), anchor: .topLeading
-            )
-        }
-    }
 }

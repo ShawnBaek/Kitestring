@@ -155,10 +155,14 @@ struct NearbyDemo: View {
                                     Text(place.name).font(.display(19, .heavy))
                                     Text(place.note).font(.footnote).opacity(0.85)
                                 }
-                                .foregroundStyle(place.color == .sun ? Color.ink : .white)
+                                .foregroundStyle(.white)
                                 .padding(18)
                                 .frame(width: 184, height: 190, alignment: .leading)
-                                .background { TripArt(color: place.color, peak: Double(place.name.count % 5)) }
+                                .background {
+                                    Photo(place.icon).overlay {
+                                        LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+                                    }
+                                }
                                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                             }
                         }
@@ -228,9 +232,9 @@ private struct Place: Identifiable {
         Place(name: "East meadow", note: "Steady wind until dusk", icon: "leaf.fill", color: .sea),
     ]
     static let trips = [
-        Place(name: "Salt flats", note: "Nothing in the way", icon: "", color: .sea),
-        Place(name: "Windmill row", note: "Best in October", icon: "", color: .vermilion),
-        Place(name: "Old airfield", note: "Room for big ones", icon: "", color: .sun),
+        Place(name: "Salt flats", note: "Nothing in the way", icon: "trip-0", color: .sea),
+        Place(name: "Windmill row", note: "Best in October", icon: "trip-1", color: .vermilion),
+        Place(name: "Old airfield", note: "Room for big ones", icon: "trip-2", color: .sun),
     ]
     static let kinds = [
         Place(name: "Beaches", note: "", icon: "beach.umbrella.fill", color: .sun),
@@ -240,24 +244,6 @@ private struct Place: Identifiable {
         Place(name: "Coffee", note: "", icon: "cup.and.saucer.fill", color: .ink),
         Place(name: "Parking", note: "", icon: "car.fill", color: .sea),
     ]
-}
-
-private struct TripArt: View {
-    let color: Color
-    let peak: Double
-
-    var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(color))
-            let light = GraphicsContext.Shading.color(.white.opacity(0.22))
-            let x = size.width * (0.45 + peak * 0.08)
-            context.fill(Path(ellipseIn: CGRect(x: x, y: 18, width: 62, height: 62)), with: light)
-            context.fill(Path { path in
-                path.addLines([CGPoint(x: 0, y: 118), CGPoint(x: x * 0.7, y: 66), CGPoint(x: size.width, y: 112),
-                               CGPoint(x: size.width, y: size.height), CGPoint(x: 0, y: size.height)])
-            }, with: .color(.black.opacity(0.12)))
-        }
-    }
 }
 
 private struct ParkMap: View {

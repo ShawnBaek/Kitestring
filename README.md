@@ -3,30 +3,175 @@
   <img src="docs/readme-design/cover.png" width="936" alt="Kitestring. As progress goes from 0 to 1, a card on a fingertip's string becomes a kite.">
 </picture>
 
-Your finger holds the string. Your views fly.
+<p align="center"><b>Your finger holds the string. Your views fly.</b></p>
 
-<img src="docs/kitestring.gif" width="300" alt="A card and a poster growing into their pages and returning to their places">
+<p align="center">
+  <img src="docs/hero.webp" width="900" alt="Three apps side by side: a photo grows into its page, a mini player opens into the full player, and a pin opens from a grid. Each returns to its place.">
+</p>
 
 Build your screens the way Apple describes, in SwiftUI or UIKit. Kitestring is a light layer
-on top: add a line, and the motion feels finished. iOS 16+.
+on top: add a line, and the motion feels finished. Nothing to subclass. Remove the line, and
+your screen is what it was. iOS 16+.
+
+## Install
+
+1. In Xcode, choose **File > Add Package Dependencies…**
+2. Paste `https://github.com/ShawnBaek/Kitestring`, set the rule to **Branch**, `main`, and add it to your app.
+3. Import it where you need it:
 
 ```swift
-ScrollView { … }                                     // your screen, as it is
-    .toolbar {
-        ToolbarItem(placement: .principal) {
-            Text(home.name).kiteFollows(.rise)       // rises into the bar
-        }
-    }
-    .kiteScroll(from: 0, to: 330)                    // while the finger scrolls
+import Kitestring
 ```
 
-Nothing to subclass, and no container to move your views into. Remove the lines, and your screen is what it was.
+The repository is private for now, so Xcode needs a GitHub account that has access to it.
+
+<details>
+<summary>In a <code>Package.swift</code></summary>
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/ShawnBaek/Kitestring", branch: "main"),
+],
+targets: [
+    .target(name: "YourApp", dependencies: ["Kitestring"]),
+]
+```
+
+</details>
+
+## Your first line
+
+Show and hide a view. That is all of it:
+
+```swift
+import SwiftUI
+import Kitestring
+
+struct ContentView: View {
+    @State private var isShown = false
+
+    var body: some View {
+        VStack {
+            Button("Tap me") { isShown.toggle() }
+
+            Text("Hello!")
+                .kite(isShown: isShown)      // this line
+        }
+    }
+}
+```
+
+In UIKit:
+
+```swift
+label.kite()                   // show
+label.kite(isShown: false)     // hide
+```
+
+## Four things to try
+
+<table>
+<tr>
+<td width="250"><img src="docs/zoom.webp" width="230" alt="A photo card grows into its page and goes back"></td>
+<td>
+
+### Open a card · SwiftUI
+
+Mark the card, and say which page it opens. Pull the page down to close it.
+
+```swift
+ScrollView {
+    ForEach(stays) { stay in
+        StayCard(stay)
+            .kiteSource(stay.id)
+            .onTapGesture { selected = stay }
+    }
+}
+.kiteZoom(item: $selected) { stay in
+    StayPage(stay)
+}
+```
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/scroll.webp" width="230" alt="While a listing scrolls, its title rises into the bar and a button arrives"></td>
+<td>
+
+### Follow the scroll · SwiftUI
+
+Over the first 330 points, the title and the button arrive with the finger.
+
+```swift
+ScrollView { … }
+    .toolbar {
+        ToolbarItem(placement: .principal) {
+            Text("Tower Nine").kiteFollows(.rise)
+        }
+    }
+    .safeAreaInset(edge: .bottom) {
+        BookButton().kiteFollows(.rise)
+    }
+    .kiteScroll(from: 0, to: 330)
+```
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/player.webp" width="230" alt="A mini player turns into the full player"></td>
+<td>
+
+### Turn one view into another · SwiftUI
+
+Give the same name to the same thing on both sides.
+
+```swift
+KiteMorph(isOpen: $isOpen) {
+    HStack {
+        Cover().frame(width: 46, height: 46).kiteID("cover")
+        Text("Loose Thread").kiteID("title")
+    }
+    .onTapGesture { isOpen = true }
+} to: {
+    VStack {
+        Cover().frame(width: 300, height: 300).kiteID("cover")
+        Text("Loose Thread").font(.largeTitle).kiteID("title")
+    }
+    .onTapGesture { isOpen = false }
+}
+```
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/cell.webp" width="230" alt="A collection view cell opens a page, which is dragged back into the cell"></td>
+<td>
+
+### Open a page from a cell · UIKit
+
+Your collection view stays as it is.
+
+```swift
+func collectionView(
+    _ view: UICollectionView,
+    didSelectItemAt indexPath: IndexPath
+) {
+    present(
+        PhotoPage(),
+        kiteFrom: view.cellForItem(at: indexPath)
+    )
+}
+```
+
+</td>
+</tr>
+</table>
+
+The rest of this page has every option. The recordings come from the [example app](#example).
 
 ## Show and hide in one line
 
 ```swift
-import Kitestring
-
 // SwiftUI: no `if`, no `withAnimation`
 CardView().kite(isShown: isShown)
 
@@ -229,7 +374,8 @@ ScrollView {
 ```
 
 Apply `kiteZoom` to the view that fills the screen. Keep the navigation bar as it is while the
-page opens: showing or hiding it changes the safe area, and the content behind jumps. Scroll views inside the page keep
+page opens: showing or hiding it changes the safe area, and the content behind jumps. Leave the
+status bar alone too: hiding it as a motion starts can hold the screen for a moment. Scroll views inside the page keep
 working: pulling down only closes the page when they are at the top.
 
 ## A drawer and a sheet
@@ -351,7 +497,9 @@ standard screens. The wind button in each lists the lines that were added, and t
 Launch arguments for measuring:
 
 - `-FrameMeter YES` logs frame times, and every turn that needs more than 8.3 ms.
-- `-Rehearse stays` (or `posters`, `clubs`, `island`, `nearby`) opens and closes a screen by itself.
+- `-Rehearse stays` (or `posters`, `player`, `clubs`, `island`, `nearby`) opens and closes a screen by itself.
 - `-Pause 0.12` reverses each motion before it ends. `-Slow YES` lets you catch it by hand.
 
 Measure a Release build on a real iPhone. The simulator only runs at 60 Hz.
+
+Photos in the example app are from Unsplash. [PHOTOS.md](Example/PHOTOS.md) names every photographer.

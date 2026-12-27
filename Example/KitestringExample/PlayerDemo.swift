@@ -8,14 +8,13 @@ struct PlayerDemo: View {
 
     /// The words follow a little later, so they never cross the cover.
     private let wordTiming = KiteTiming(curve: .easeIn)
-    private let night = Color(red: 0.08, green: 0.09, blue: 0.14)
 
     var body: some View {
         GeometryReader { proxy in
             ZStack {
                 library
                 // The library is the page; the player morphs above it.
-                KiteMorph(isOpen: $isOpen, travel: proxy.size.height - 60, haptics: true) {
+                KiteMorph(isOpen: $isOpen, travel: proxy.size.height - 60, motion: Rehearsal.motion, haptics: true) {
                     mini
                         .padding(.horizontal, 12)
                         .padding(.bottom, max(proxy.safeAreaInsets.bottom, 12))
@@ -27,7 +26,12 @@ struct PlayerDemo: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .statusBarHidden(isOpen)
+        // White status bar on every page. Hiding it instead would hold the screen as the player starts to move.
+        .preferredColorScheme(.dark)
+        .task {
+            guard Rehearsal.name == "player" else { return }
+            await Rehearsal.run([("open", { isOpen = true }), ("close", { isOpen = false })], pause: 1.4)
+        }
     }
 
     private var library: some View {
@@ -38,7 +42,7 @@ struct PlayerDemo: View {
                 ForEach(Track.all) { track in
                     Button { current = track } label: {
                         HStack(spacing: 14) {
-                            Cover(track: track).frame(width: 58, height: 58)
+                            Photo(track.photo).frame(width: 58, height: 58)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(track.title).font(.headline)
@@ -52,17 +56,17 @@ struct PlayerDemo: View {
                     .buttonStyle(SoftPress())
                 }
             }
-            .foregroundStyle(Color.ink)
+            .foregroundStyle(.white)
             .padding(.horizontal, 20)
             .padding(.top, 6)
             .padding(.bottom, 110)
         }
-        .background(Color.cloud)
+        .background(Color(red: 0.05, green: 0.06, blue: 0.07))
     }
 
     private var mini: some View {
         HStack(spacing: 12) {
-            Cover(track: current)
+            Photo(current.photo)
                 .kiteID("cover", surface: KiteSurface(radius: 9))
                 .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 1) {
@@ -75,7 +79,7 @@ struct PlayerDemo: View {
         .foregroundStyle(.white)
         .padding(9)
         .kiteBackground("card", KiteSurface(
-            night, radius: 20, shadowColor: .black.opacity(0.25), shadowRadius: 16, shadowY: 8
+            current.shade, radius: 20, shadowColor: .black.opacity(0.5), shadowRadius: 16, shadowY: 8
         ))
         .contentShape(Rectangle())
         .onTapGesture { isOpen = true }
@@ -90,7 +94,7 @@ struct PlayerDemo: View {
             .kiteID("close", timing: KiteTiming(from: 0.4))
             .padding(.leading, -12)
             Spacer(minLength: 12)
-            Cover(track: current)
+            Photo(current.photo)
                 .kiteID("cover", surface: KiteSurface(
                     radius: 28, shadowColor: .black.opacity(0.4), shadowRadius: 30, shadowY: 18
                 ))
@@ -116,7 +120,7 @@ struct PlayerDemo: View {
         .padding(.top, insets.top)
         .padding(.bottom, insets.bottom + 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .kiteBackground("card", KiteSurface(night, radius: 44))
+        .kiteBackground("card", KiteSurface(current.shade, radius: 44))
     }
 
     private func playButton(size: CGFloat) -> some View {
@@ -184,35 +188,17 @@ private struct Scrubber: View {
 private struct Track: Identifiable, Equatable {
     let id: Int
     let title, artist, length: String
-    let colors: [Color]
+    /// A dark tone taken from the cover.
+    let shade: Color
+    var photo: String { "cover-\(id)" }
 
     static let all = [
-        Track(id: 0, title: "Loose Thread", artist: "Paper Harbour", length: "3:42", colors: [.vermilion, .sun, .ink]),
-        Track(id: 1, title: "North Wind, Slowly", artist: "Ada Morrow", length: "4:18", colors: [.sea, .sky, .vermilion]),
-        Track(id: 2, title: "Rooftop", artist: "The Low Tides", length: "2:57", colors: [.sun, .cloud, .sea]),
-        Track(id: 3, title: "Everything Lifts", artist: "Paper Harbour", length: "5:06", colors: [.ink, .sky, .sun]),
-        Track(id: 4, title: "Long Way Down", artist: "Milo Verne", length: "3:21", colors: [.sky, .vermilion, .ink]),
+        Track(id: 0, title: "Loose Thread", artist: "Paper Harbour", length: "3:42", shade: Color(red: 0.02, green: 0.25, blue: 0.27)),
+        Track(id: 1, title: "North Wind, Slowly", artist: "Ada Morrow", length: "4:18", shade: Color(red: 0.09, green: 0.18, blue: 0.16)),
+        Track(id: 2, title: "Rooftop", artist: "The Low Tides", length: "2:57", shade: Color(red: 0.17, green: 0.13, blue: 0.24)),
+        Track(id: 3, title: "Everything Lifts", artist: "Paper Harbour", length: "5:06", shade: Color(red: 0.25, green: 0.09, blue: 0.14)),
+        Track(id: 4, title: "Long Way Down", artist: "Milo Verne", length: "3:21", shade: Color(red: 0.07, green: 0.12, blue: 0.14)),
     ]
-}
-
-/// Cover art drawn from the colours of the track.
-private struct Cover: View {
-    let track: Track
-
-    var body: some View {
-        Canvas { context, size in
-            let side = max(size.width, size.height)
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(track.colors[0]))
-            for ring in 0..<5 {
-                let radius = side * (0.92 - Double(ring) * 0.17)
-                let center = CGPoint(x: size.width * (0.15 + 0.17 * Double(track.id)), y: size.height)
-                context.fill(
-                    Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                    with: .color(track.colors[(ring + 1) % 3])
-                )
-            }
-        }
-    }
 }
 
 #Preview { NavigationStack { PlayerDemo() } }

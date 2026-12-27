@@ -9,6 +9,7 @@ struct ExampleApp: App {
                 switch Rehearsal.name {
                 case "stays": StaysDemo()
                 case "posters": PinsDemo()
+                case "player": PlayerDemo()
                 case "clubs": DrawerDemo()
                 case "island": MapDemo()
                 case "nearby": NearbyDemo()
@@ -19,8 +20,8 @@ struct ExampleApp: App {
                 default: HomeView()
                 }
             }
-            .preferredColorScheme(.light)
             .onAppear { FrameMeter.shared.startIfAsked() }
+            .task { await Photo.prepare() }
         }
     }
 }
