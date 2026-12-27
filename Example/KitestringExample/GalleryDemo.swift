@@ -91,7 +91,7 @@ private final class StayCell: UICollectionViewCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func show(_ stay: Stay) {
-        picture.image = StayPicture.image(for: stay)
+        picture.image = Photo.image(stay.photo)
         nameLabel.text = stay.name
         placeLabel.text = stay.place
         accessibilityLabel = "\(stay.name), \(stay.place)"
@@ -101,7 +101,7 @@ private final class StayCell: UICollectionViewCell {
 /// The page of one stay.
 private final class StayViewController: UIViewController {
     private let stay: Stay
-    private let titleLabel = makeLabel(.largeTitle)
+    private let titleLabel = makeLabel(.largeTitle, isBold: true)
     private let placeLabel = makeLabel(.title3, .secondaryLabel)
     private let noteLabel = makeLabel(.body)
     private lazy var button = UIButton(configuration: filled("See the rooms"), primaryAction: UIAction { [weak self] _ in self?.openSheet() })
@@ -115,7 +115,7 @@ private final class StayViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        let picture = UIImageView(image: StayPicture.image(for: stay))
+        let picture = UIImageView(image: Photo.image(stay.photo))
         picture.contentMode = .scaleAspectFill
         picture.clipsToBounds = true
         titleLabel.text = stay.name
@@ -193,12 +193,12 @@ private final class RoomsViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        picture.image = StayPicture.image(for: stay)
+        picture.image = Photo.image(stay.photo)
         picture.contentMode = .scaleAspectFill
         picture.clipsToBounds = true
         picture.layer.cornerRadius = 20
         picture.layer.cornerCurve = .continuous
-        let title = makeLabel(.title2)
+        let title = makeLabel(.title2, isBold: true)
         title.text = "Rooms at \(stay.name)"
         let rows = stay.reasons.map { reason in
             let label = makeLabel(.body)
@@ -222,9 +222,10 @@ private final class RoomsViewController: UIViewController {
 }
 
 @MainActor
-private func makeLabel(_ style: UIFont.TextStyle, _ color: UIColor = .label) -> UILabel {
+private func makeLabel(_ style: UIFont.TextStyle, _ color: UIColor = .label, isBold: Bool = false) -> UILabel {
     let label = UILabel()
-    label.font = .preferredFont(forTextStyle: style)
+    let descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style)
+    label.font = UIFont(descriptor: (isBold ? descriptor.withSymbolicTraits(.traitBold) : nil) ?? descriptor, size: 0)
     label.adjustsFontForContentSizeCategory = true
     label.textColor = color
     label.numberOfLines = 0
@@ -239,20 +240,6 @@ private func filled(_ title: String) -> UIButton.Configuration {
     configuration.cornerStyle = .capsule
     configuration.baseBackgroundColor = UIColor(.vermilion)
     return configuration
-}
-
-/// Each picture is drawn once.
-@MainActor
-private enum StayPicture {
-    private static var images: [Int: UIImage] = [:]
-
-    static func image(for stay: Stay) -> UIImage? {
-        if let image = images[stay.id] { return image }
-        let renderer = ImageRenderer(content: StayArt(stay: stay).frame(width: 402, height: 437))
-        renderer.scale = 2
-        images[stay.id] = renderer.uiImage
-        return images[stay.id]
-    }
 }
 
 /// The bridge from the SwiftUI list of samples.

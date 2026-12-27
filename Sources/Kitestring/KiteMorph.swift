@@ -281,6 +281,8 @@ private struct MorphElement: ViewModifier {
                 let change = ratio(ratio(b.rect.width, b.rect.height), ratio(a.rect.width, a.rect.height))
                 let width = (0.6...1.6).contains(change) ? ratio(rect.width, own.rect.width) : height
                 content
+                    // Scales the finished picture. Without it, text is drawn again at every size.
+                    .compositingGroup()
                     .scaleEffect(x: width, y: height, anchor: .topLeading)
                     .offset(x: rect.minX - own.rect.minX, y: rect.minY - own.rect.minY)
                     .opacity(morph.isTo ? pull(t, from: 0, to: 0.7) : 1 - pull(t, from: 0.3, to: 1))

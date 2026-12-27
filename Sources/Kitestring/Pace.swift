@@ -16,6 +16,8 @@ public struct Pace: Sendable, Equatable {
 
     /// The system's own pace for present and dismiss, measured on iOS 27.3. The default.
     public static let steady = Pace(duration: Kite.systemDuration)
+    /// The pace of the system's alert and of the dimming behind it, measured on iOS 27.3.
+    public static let alert = Pace(duration: 0.275)
     /// Light and quick. For small things: buttons, toggles, icons.
     public static let breeze = Pace(duration: 0.25)
     /// Quick with a small bounce. For things that ask for attention: cards, banners.

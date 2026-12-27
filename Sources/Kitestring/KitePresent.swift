@@ -2,14 +2,29 @@
 import ObjectiveC
 import UIKit
 
+/// Where a presented page floats.
+public enum KitePlace: Sendable {
+    /// In the middle, like an alert.
+    case center
+    /// Just above the bottom edge, like the card that appears for AirPods.
+    /// It comes all the way from below the screen, and leaves the same way.
+    case bottom
+}
+
 extension UIViewController {
     /// Presents a view controller with a motion.
     ///
     ///     present(popup, kite: .rise, drag: .down)
+    ///     present(card, kite: .rise, at: .bottom, drag: .down)
     ///     popup.dismiss(animated: true)       // close it as you always do
     ///
     /// The page fills the screen, or floats in the middle if it sets `preferredContentSize`.
     /// Give only a width, `CGSize(width: 320, height: 0)`, and its constraints decide the height.
+    /// At the bottom it is as wide as the screen allows if it sets no size.
+    ///
+    /// Give an image view on the page the same `kiteID` as one on the screen below, and the
+    /// picture flies from there to the page, and back when it closes.
+    ///
     /// How it looks, such as its colour and corners, is up to its own view.
     ///
     /// The page takes touches while it is still arriving, so `viewDidAppear` and `completion`
@@ -17,6 +32,7 @@ extension UIViewController {
     /// `isModalInPresentation` is set. `presentationController?.delegate` is told, as with a sheet.
     ///
     /// - Parameters:
+    ///   - place: Where a page that does not fill the screen floats.
     ///   - drag: Lets the user drag the page away, such as `.down`.
     ///   - dim: Laid over the screen behind the page.
     ///   - haptics: Plays the haptics of the motions used.
@@ -24,12 +40,13 @@ extension UIViewController {
         _ page: UIViewController,
         kite appear: Kite,
         dismiss: Kite = .reelIn,
+        at place: KitePlace = .center,
         drag: KiteDrag? = nil,
         dim: UIColor = .black.withAlphaComponent(0.3),
         haptics: Bool = false,
         completion: (() -> Void)? = nil
     ) {
-        present(page, KiteTransition(appear: appear, dismiss: dismiss, drag: drag, dim: dim, haptics: haptics), completion)
+        present(page, KiteTransition(appear: appear, dismiss: dismiss, place: place, drag: drag, dim: dim, haptics: haptics), completion)
     }
 
     func present(_ page: UIViewController, _ transition: KiteTransition, _ completion: (() -> Void)?) {
@@ -45,15 +62,17 @@ extension UIViewController {
 final class KiteTransition: NSObject, UIViewControllerTransitioningDelegate, UIViewControllerAnimatedTransitioning {
     static var key: UInt8 = 0
     let appear, dismiss: Kite
+    let place: KitePlace
     let drag: KiteDrag?
     let dim: UIColor
     let haptics: Bool
     /// Goes back to where it came from, however far it was dragged.
     var returns = false
 
-    init(appear: Kite, dismiss: Kite, drag: KiteDrag?, dim: UIColor, haptics: Bool) {
+    init(appear: Kite, dismiss: Kite, place: KitePlace = .center, drag: KiteDrag?, dim: UIColor, haptics: Bool) {
         self.appear = appear
         self.dismiss = dismiss
+        self.place = place
         self.drag = drag
         self.dim = dim
         self.haptics = haptics
@@ -94,6 +113,8 @@ private final class KitePresentationController: UIPresentationController {
     private let card = Card()
     private let dimView = UIView()
     private var pan: KitePan.Coordinator?
+    private var flights: [KiteFlight] = []
+    private var lead = KiteLead()
     private var leaving: UIViewControllerContextTransitioning?
     private var added = UIEdgeInsets.zero
     private var corrected: UIEdgeInsets?
@@ -125,7 +146,8 @@ private final class KitePresentationController: UIPresentationController {
         // Settle everything before the first frame, so the layout itself does not animate.
         UIView.performWithoutAnimation { containerView.layoutIfNeeded() }
 
-        engine.dismissKite = transition.dismiss
+        flights = KiteFlight.pairs(from: presentingViewController.view, to: page)
+        engine.dismissKite = travelling(transition.dismiss)
         engine.playsHaptics = transition.haptics
         engine.leavesFromDrag = !transition.returns
         engine.onRender = { [weak self] in self?.render() }
@@ -136,7 +158,15 @@ private final class KitePresentationController: UIPresentationController {
         render()
     }
 
-    func arrive() { engine.show(transition.appear) }
+    func arrive() { engine.show(travelling(transition.appear)) }
+
+    /// At the bottom, the way to go is from below the screen. The pace and haptic stay as asked for.
+    private func travelling(_ kite: Kite) -> Kite {
+        guard transition.place == .bottom, let containerView else { return kite }
+        // Its place without the motion: `center` and `bounds` do not include the transform.
+        let top = card.center.y - card.bounds.height / 2
+        return kite.with(\.offsetX, 0).with(\.offsetY, containerView.bounds.height - top).with(\.scale, 1).with(\.opacity, 1)
+    }
 
     func leave(_ context: UIViewControllerContextTransitioning) {
         leaving = context
@@ -148,6 +178,9 @@ private final class KitePresentationController: UIPresentationController {
     }
 
     private func gone() {
+        flights.forEach { $0.land() }
+        // Cleaning up renders once more, which must not start them again.
+        flights = []
         if let leaving {
             self.leaving = nil
             leaving.completeTransition(true)
@@ -192,7 +225,11 @@ private final class KitePresentationController: UIPresentationController {
                 let (along, across) = isVertical ? (velocity.y, velocity.x) : (velocity.x, velocity.y)
                 return abs(along) > abs(across) && along * sign > 0 && mayClose()
             },
-            began: { [weak self] in self?.engine.beginDrag() },
+            began: { [weak self] in
+                guard let self else { return }
+                lead.hold(card: away, progress: dimEngine.pose.opacity)
+                engine.beginDrag()
+            },
             moved: { [weak self] in self?.engine.drag(x: $0.x, y: $0.y) },
             ended: { [weak self] velocity in
                 guard let self else { return }
@@ -215,15 +252,26 @@ private final class KitePresentationController: UIPresentationController {
         card.transform = CGAffineTransform(translationX: pose.x, y: pose.y).scaledBy(x: pose.scale, y: pose.scale)
         // Also when a drag ends in a dismissal, or catches the page on its way out.
         if engine.isShown != dimEngine.isShown {
-            if engine.isShown { dimEngine.show(.fade.with(\.duration, transition.appear.duration)) } else { dimEngine.hide() }
+            if engine.isShown { dimEngine.show(.fade.with(\.duration, transition.appear.duration)) } else {
+                lead.release(card: away, progress: dimEngine.pose.opacity)
+                dimEngine.hide()
+            }
         }
         renderDim()
     }
 
+    /// How far the card is from its place.
+    private var away: CGVector { CGVector(dx: engine.pose.x, dy: engine.pose.y) }
+
     private func renderDim() {
         let length = max(containerView?.bounds.height ?? 0, 1)
-        let away = min(hypot(engine.pose.x, engine.pose.y) / length, 1)
-        dimView.alpha = dimEngine.pose.opacity * (1 - away)
+        let part = min(hypot(engine.pose.x, engine.pose.y) / length, 1)
+        dimView.alpha = dimEngine.pose.opacity * (1 - part)
+        guard let containerView else { return }
+        let (progress, away) = (dimEngine.pose.opacity, away)
+        let goal = lead.offset(card: away, progress: progress)
+        let ahead = CGVector(dx: goal.dx - away.dx, dy: goal.dy - away.dy)
+        flights.forEach { $0.render(progress, lead: ahead, in: containerView) }
     }
 
     // MARK: Layout
@@ -237,7 +285,23 @@ private final class KitePresentationController: UIPresentationController {
             page.bottomAnchor.constraint(equalTo: card.bottomAnchor),
         ]
         let wanted = presentedViewController.preferredContentSize
-        if wanted == .zero {
+        if transition.place == .bottom {
+            let guide = container.keyboardLayoutGuide
+            // To the edge of the screen, not to the safe area.
+            if #available(iOS 17, *) { guide.usesBottomSafeArea = false }
+            // Without a width it fills the screen, up to that of a large iPhone.
+            let width = card.widthAnchor.constraint(equalToConstant: 430)
+            let height = card.heightAnchor.constraint(equalToConstant: wanted.height)
+            for constraint in [width, height] { constraint.priority = .defaultHigh }
+            size = (width, height)
+            constraints += [
+                card.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+                card.leadingAnchor.constraint(greaterThanOrEqualTo: container.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+                card.topAnchor.constraint(greaterThanOrEqualTo: container.safeAreaLayoutGuide.topAnchor, constant: 8),
+                card.bottomAnchor.constraint(equalTo: guide.topAnchor, constant: -8),
+            ]
+            updateSize(wanted)
+        } else if wanted == .zero {
             constraints += [
                 card.leadingAnchor.constraint(equalTo: container.leadingAnchor),
                 card.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -267,6 +331,7 @@ private final class KitePresentationController: UIPresentationController {
 
     override func containerViewDidLayoutSubviews() {
         super.containerViewDidLayoutSubviews()
+        engine.dismissKite = travelling(transition.dismiss)
         correctSafeArea()
     }
 
@@ -302,10 +367,11 @@ private final class KitePresentationController: UIPresentationController {
 
     private func updateSize(_ wanted: CGSize) {
         guard let size else { return }
-        size.width.constant = wanted.width
+        let fills = transition.place == .bottom && wanted.width <= 0
+        size.width.constant = fills ? 430 : wanted.width
         size.height.constant = wanted.height
         // Without a number, the page's own constraints decide.
-        size.width.isActive = wanted.width > 0
+        size.width.isActive = fills || wanted.width > 0
         size.height.isActive = wanted.height > 0
     }
 

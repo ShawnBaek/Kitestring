@@ -54,6 +54,11 @@ public struct Kite: Sendable, Equatable {
     public static let reelIn = Kite(offsetY: 12, scale: 0.96, haptic: .light).pace(.steady)
     /// Only fades.
     public static let fade = Kite().pace(.breeze)
+    /// Comes down onto the screen from a little larger, exactly as a system alert does.
+    /// Its partner for going away is `.alertAway`.
+    public static let alert = Kite(scale: 1.2).pace(.alert)
+    /// Fades without changing size, exactly as a system alert does.
+    public static let alertAway = Kite().pace(.alert)
 }
 
 /// Settings for dragging a view away.

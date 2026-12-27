@@ -4,19 +4,7 @@ import UIKit
 
 /// UIKit: a table view controller as Xcode's template makes it, with a few lines of Kitestring.
 final class ParcelsViewController: UITableViewController {
-    private struct Parcel: Hashable {
-        let name, place: String
-        var isHere = false
-    }
-
-    private var parcels = [
-        Parcel(name: "Delta kite", place: "At the corner shop"), Parcel(name: "Silk tail", place: "With the neighbours"),
-        Parcel(name: "Line, 50 m", place: "In the parcel room"), Parcel(name: "Spare spars", place: "Out for delivery"),
-        Parcel(name: "Winder", place: "Left Rotterdam"), Parcel(name: "Repair tape", place: "Packed"),
-        Parcel(name: "Wind meter", place: "Packed"), Parcel(name: "Ground stake", place: "Packed"),
-        Parcel(name: "Carry bag", place: "Ordered"), Parcel(name: "Gloves", place: "Ordered"),
-        Parcel(name: "Box kite", place: "Ordered"), Parcel(name: "Spare line", place: "Ordered"),
-    ]
+    private var parcels = Parcel.all
     private let picture = UIImageView(image: UIImage(
         systemName: "shippingbox.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 84)
     ))
@@ -29,7 +17,7 @@ final class ParcelsViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "parcel")
+        tableView.register(ParcelCell.self, forCellReuseIdentifier: "parcel")
         makeHeader()
         makeBanner()
 
@@ -42,10 +30,21 @@ final class ParcelsViewController: UITableViewController {
         }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard Rehearsal.name == "parcels", presentedViewController == nil else { return }
+        Task { [self] in
+            await Rehearsal.run([
+                ("open", { [self] in tableView(tableView, didSelectRowAt: IndexPath(row: 0, section: 0)) }),
+                ("close", { [self] in presentedViewController?.dismiss(animated: true) }),
+            ], pause: 1.6)
+        }
+    }
+
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { parcels.count }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "parcel", for: indexPath)
+        let cell = tableView.dequeueReusableCell(withIdentifier: "parcel", for: indexPath) as! ParcelCell
         configure(cell, parcels[indexPath.row])
         return cell
     }
@@ -53,39 +52,35 @@ final class ParcelsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let parcel = parcels[indexPath.row]
-        let popup = ParcelViewController(name: parcel.name, place: parcel.place, isHere: parcel.isHere) { [weak self] in
-            self?.toggle(indexPath)
-        }
+        let card = ParcelViewController(parcel, isLifted: on) { [weak self] in self?.toggle(indexPath) }
         if on {
-            // Kitestring: a popup that can be dragged away.
-            present(popup, kite: .rise, drag: .down, haptics: true)
+            // Kitestring: a card above the bottom edge, that can be dragged away.
+            present(card, kite: .rise.pace(.settle), dismiss: .reelIn, at: .bottom, drag: .down, haptics: true)
         } else {
-            popup.sheetPresentationController?.detents = [.medium()]
-            present(popup, animated: true)
+            card.sheetPresentationController?.detents = [.custom { _ in 520 }]
+            present(card, animated: true)
         }
     }
 
     private func toggle(_ indexPath: IndexPath) {
         parcels[indexPath.row].isHere.toggle()
         let parcel = parcels[indexPath.row]
-        if let cell = tableView.cellForRow(at: indexPath) {
+        if let cell = tableView.cellForRow(at: indexPath) as? ParcelCell {
             configure(cell, parcel)
             // Kitestring: the tick grows into place.
             if on, parcel.isHere { cell.accessoryView?.kite(appear: .unfurl.with(\.scale, 0.3).pace(.swoop)) }
         }
         updateCount()
-        banner.text = "\(parcel.name) is here"
+        banner.text = "\(parcel.name) delivered"
         show(parcel.isHere)
     }
 
-    private func configure(_ cell: UITableViewCell, _ parcel: Parcel) {
-        var content = cell.defaultContentConfiguration()
-        content.text = parcel.name
-        content.secondaryText = parcel.isHere ? "Received" : parcel.place
-        content.secondaryTextProperties.color = .secondaryLabel
-        content.image = UIImage(systemName: "shippingbox")
-        content.imageProperties.tintColor = UIColor(.sea)
-        cell.contentConfiguration = content
+    private func configure(_ cell: ParcelCell, _ parcel: Parcel) {
+        cell.picture.image = Photo.image(parcel.photo)
+        // Kitestring: the card has a picture with the same ID, so this one flies there.
+        cell.picture.kiteID = on ? parcel.photo : nil
+        cell.nameLabel.text = parcel.name
+        cell.detailLabel.text = parcel.isHere ? "Delivered" : parcel.arrival
         let tick = UIImageView(image: UIImage(systemName: "checkmark.circle.fill"))
         tick.tintColor = UIColor(.vermilion)
         tick.contentMode = .scaleAspectFit
@@ -118,7 +113,7 @@ final class ParcelsViewController: UITableViewController {
     private func makeHeader() {
         picture.tintColor = UIColor(.sun)
         picture.contentMode = .scaleAspectFit
-        countLabel.font = .preferredFont(forTextStyle: .title2)
+        countLabel.font = bold(.title2)
         countLabel.adjustsFontForContentSizeCategory = true
         updateCount()
         let stack = UIStackView(arrangedSubviews: [picture, countLabel])
@@ -152,78 +147,253 @@ final class ParcelsViewController: UITableViewController {
     }
 
     static let lines = [
-        ("A popup that can be dragged away", "present(popup, kite: .rise, drag: .down)"),
+        ("A card that can be dragged away", "present(card, kite: .rise, at: .bottom,\n        drag: .down)"),
+        ("The picture flies into the card", "cell.picture.kiteID = parcel.id\ncard.picture.kiteID = parcel.id"),
+        ("Its parts arrive one by one", "[title, detail, track, button].kite()"),
         ("The header follows the finger", "tableView.kiteScroll(from: 0, to: 150) { … }"),
         ("The tick grows into place", "tick.kite(appear: .unfurl)"),
         ("A banner that can be pushed away", "banner.kite(drag: .down, haptics: true)"),
     ]
 }
 
+private extension Pace {
+    /// A little longer than the system's, so the eye can follow the picture, with a hint of a bounce.
+    static let settle = Pace(duration: 0.46, bounce: 0.12)
+}
+
+private struct Parcel {
+    let id: Int
+    let name, arrival: String
+    /// How many of the steps are done.
+    let step: Int
+    var isHere = false
+    var photo: String { "item-\(id)" }
+
+    static let steps = ["Packed", "On its way", "Nearby", "Here"]
+    static let all = [
+        Parcel(id: 0, name: "Headphones", arrival: "Today, 14:20 to 15:10", step: 2),
+        Parcel(id: 1, name: "Instant camera", arrival: "Today, before 18:00", step: 2),
+        Parcel(id: 2, name: "Canvas shoes", arrival: "Tomorrow morning", step: 1),
+        Parcel(id: 3, name: "Leather backpack", arrival: "Tomorrow, before 20:00", step: 1),
+        Parcel(id: 4, name: "Sunglasses", arrival: "Wednesday", step: 1),
+        Parcel(id: 5, name: "Wrist watch", arrival: "Thursday", step: 0),
+        Parcel(id: 6, name: "Day pack", arrival: "Thursday", step: 0),
+        Parcel(id: 7, name: "Telephone headset", arrival: "Friday", step: 0),
+    ]
+}
+
+private final class ParcelCell: UITableViewCell {
+    let picture = UIImageView()
+    let nameLabel = UILabel()
+    let detailLabel = UILabel()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        picture.contentMode = .scaleAspectFill
+        picture.clipsToBounds = true
+        picture.layer.cornerRadius = 12
+        picture.layer.cornerCurve = .continuous
+        nameLabel.font = .preferredFont(forTextStyle: .headline)
+        detailLabel.font = .preferredFont(forTextStyle: .subheadline)
+        detailLabel.textColor = .secondaryLabel
+        for label in [nameLabel, detailLabel] {
+            label.adjustsFontForContentSizeCategory = true
+            label.numberOfLines = 0
+        }
+        let words = UIStackView(arrangedSubviews: [nameLabel, detailLabel])
+        words.axis = .vertical
+        words.spacing = 3
+        let row = UIStackView(arrangedSubviews: [picture, words])
+        row.spacing = 16
+        row.alignment = .center
+        row.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(row)
+        separatorInset.left = 120
+        let height = picture.heightAnchor.constraint(equalToConstant: 58)
+        height.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            picture.widthAnchor.constraint(equalToConstant: 84),
+            height,
+            row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 16),
+            row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16),
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
+            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+        ])
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+}
+
 /// A plain view controller. It closes itself with `dismiss(animated:)`, as any other.
 private final class ParcelViewController: UIViewController {
-    private let name, place: String
-    private let isHere: Bool
+    private let parcel: Parcel
+    private let isLifted: Bool
     private let onToggle: () -> Void
+    private let titleLabel = UILabel()
+    private let detailLabel = UILabel()
+    private let track = TrackView()
+    private var button = UIButton()
 
-    init(name: String, place: String, isHere: Bool, onToggle: @escaping () -> Void) {
-        (self.name, self.place, self.isHere, self.onToggle) = (name, place, isHere, onToggle)
+    init(_ parcel: Parcel, isLifted: Bool, onToggle: @escaping () -> Void) {
+        (self.parcel, self.isLifted, self.onToggle) = (parcel, isLifted, onToggle)
         super.init(nibName: nil, bundle: nil)
-        preferredContentSize = CGSize(width: 320, height: 0)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        view.layer.cornerRadius = 32
+        view.layer.cornerRadius = 48
         view.layer.cornerCurve = .continuous
 
-        let picture = UIImageView(image: UIImage(
-            systemName: "shippingbox.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 64)
-        ))
-        picture.tintColor = UIColor(.sun)
-        let title = label(name, .title2)
-        let detail = label(isHere ? "Received" : place, .body)
-        detail.textColor = .secondaryLabel
+        let picture = UIImageView(image: Photo.image(parcel.photo))
+        picture.kiteID = isLifted ? parcel.photo : nil
+        picture.contentMode = .scaleAspectFill
+        picture.clipsToBounds = true
+        picture.layer.cornerRadius = 38
+        picture.layer.cornerCurve = .continuous
 
-        var configuration = UIButton.Configuration.borderedProminent()
-        configuration.title = isHere ? "Not here yet" : "I have it"
-        configuration.buttonSize = .large
-        configuration.cornerStyle = .capsule
-        configuration.baseBackgroundColor = UIColor(.sea)
-        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
-            guard let self else { return }
-            dismiss(animated: true, completion: onToggle)
-        })
+        titleLabel.text = parcel.name
+        titleLabel.font = bold(.title1)
+        detailLabel.text = parcel.isHere ? "Delivered" : parcel.arrival
+        detailLabel.font = .preferredFont(forTextStyle: .body)
+        detailLabel.textColor = .secondaryLabel
+        for label in [titleLabel, detailLabel] {
+            label.adjustsFontForContentSizeCategory = true
+            label.numberOfLines = 0
+        }
+        makeButton()
 
-        let stack = UIStackView(arrangedSubviews: [picture, title, detail, button])
-        stack.axis = .vertical
-        stack.alignment = .center
-        stack.spacing = 8
-        stack.setCustomSpacing(20, after: picture)
-        stack.setCustomSpacing(28, after: detail)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
-        let bottom = stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -24)
+        let words = UIStackView(arrangedSubviews: [titleLabel, detailLabel, track, button])
+        words.axis = .vertical
+        words.spacing = 4
+        words.setCustomSpacing(24, after: detailLabel)
+        words.setCustomSpacing(26, after: track)
+        for part in [picture, words] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(part)
+        }
+        let bottom = words.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -22)
         bottom.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 32),
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            picture.topAnchor.constraint(equalTo: view.topAnchor, constant: 10),
+            picture.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            picture.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            picture.heightAnchor.constraint(equalToConstant: 236),
+            words.topAnchor.constraint(equalTo: picture.bottomAnchor, constant: 20),
+            words.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 22),
+            words.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -22),
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 54),
             bottom,
-            button.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
+        track.step = parcel.isHere ? 3 : isLifted ? 0 : parcel.step
     }
 
-    private func label(_ text: String, _ style: UIFont.TextStyle) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = .preferredFont(forTextStyle: style)
-        label.adjustsFontForContentSizeCategory = true
-        label.textAlignment = .center
-        label.numberOfLines = 0
-        return label
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Kitestring: the parts arrive one after the other, and the line fills up.
+        guard isLifted else { return }
+        [titleLabel, detailLabel, track, button].kite(after: 0.03, gap: 0.035)
+        guard !parcel.isHere, parcel.step > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, view.isUserInteractionEnabled else { return }
+            UIView.kite(.drift) { self.track.step = self.parcel.step }
+        }
     }
+
+    private func makeButton() {
+        var configuration = parcel.isHere ? UIButton.Configuration.gray() : .filled()
+        var title = AttributedString(parcel.isHere ? "Not here yet" : "I have it")
+        title.font = .preferredFont(forTextStyle: .headline)
+        configuration.attributedTitle = title
+        configuration.cornerStyle = .capsule
+        if !parcel.isHere { configuration.baseBackgroundColor = UIColor(.vermilion) }
+        button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in self?.finish() })
+        if isLifted { button.kitePress() }
+    }
+
+    private func finish() {
+        guard isLifted, !parcel.isHere else { return dismiss(animated: true, completion: onToggle) }
+        // The line runs to its end first.
+        view.isUserInteractionEnabled = false
+        detailLabel.text = "Delivered"
+        Haptic.success.play()
+        UIView.kite(.steady) { self.track.step = 3 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
+            guard let self else { return }
+            dismiss(animated: true)
+            // The tick follows as the picture lands in its row.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: onToggle)
+        }
+    }
+}
+
+/// The steps of a delivery on one line. Change `step` in an animation, and the line grows there.
+private final class TrackView: UIView {
+    var step = 0 { didSet { update() } }
+    private let line = UIView()
+    private let done = UIView()
+    private let dots = Parcel.steps.map { _ in UIView() }
+    private let labels = Parcel.steps.map { _ in UILabel() }
+
+    init() {
+        super.init(frame: .zero)
+        line.backgroundColor = .systemGray5
+        done.backgroundColor = UIColor(.vermilion)
+        for bar in [line, done] {
+            bar.layer.cornerRadius = 2
+            addSubview(bar)
+        }
+        for dot in dots {
+            dot.layer.cornerRadius = 7
+            dot.layer.borderColor = UIColor.systemBackground.cgColor
+            dot.layer.borderWidth = 2
+            addSubview(dot)
+        }
+        for (label, text) in zip(labels, Parcel.steps) {
+            label.text = text
+            label.font = .systemFont(ofSize: 13, weight: .medium)
+            addSubview(label)
+        }
+        isAccessibilityElement = true
+        update()
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 40) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        place()
+    }
+
+    private func update() {
+        for (index, dot) in dots.enumerated() {
+            dot.backgroundColor = index <= step ? UIColor(.vermilion) : .systemGray4
+            labels[index].textColor = index == step ? .label : .secondaryLabel
+        }
+        accessibilityLabel = Parcel.steps[step]
+        place()
+    }
+
+    private func place() {
+        guard bounds.width > 0 else { return }
+        let last = CGFloat(dots.count - 1)
+        line.frame = CGRect(x: 0, y: 5, width: bounds.width, height: 4)
+        done.frame = CGRect(x: 0, y: 5, width: bounds.width * CGFloat(step) / last, height: 4)
+        for (index, dot) in dots.enumerated() {
+            let part = CGFloat(index) / last
+            dot.frame = CGRect(x: (bounds.width - 14) * part, y: 0, width: 14, height: 14)
+            let size = labels[index].sizeThatFits(bounds.size)
+            // The first and last words line up with the ends of the line.
+            let x = index == 0 ? 0 : index == dots.count - 1 ? bounds.width - size.width : bounds.width * part - size.width / 2
+            labels[index].frame = CGRect(x: x, y: 22, width: size.width, height: 18)
+        }
+    }
+}
+
+@MainActor private func bold(_ style: UIFont.TextStyle) -> UIFont {
+    let descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style)
+    return UIFont(descriptor: descriptor.withSymbolicTraits(.traitBold) ?? descriptor, size: 0)
 }
 
 /// The bridge from the SwiftUI list of samples.

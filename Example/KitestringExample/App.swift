@@ -9,18 +9,20 @@ struct ExampleApp: App {
                 switch Rehearsal.name {
                 case "stays": StaysDemo()
                 case "posters": PinsDemo()
+                case "player": PlayerDemo()
                 case "clubs": DrawerDemo()
                 case "island": MapDemo()
-                case "nearby": NearbyDemo()
+                case "nearby", "search": NearbyDemo()
                 case "listing": NavigationStack { ListingDemo() }
                 case "basket": NavigationStack { BasketDemo() }
                 case "parcels": NavigationStack { ParcelsDemo() }
+                case "trip": NavigationStack { TripDemo() }
                 case "gallery": NavigationStack { GalleryDemo() }
                 default: HomeView()
                 }
             }
-            .preferredColorScheme(.light)
             .onAppear { FrameMeter.shared.startIfAsked() }
+            .task { await Photo.prepare() }
         }
     }
 }

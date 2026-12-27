@@ -11,6 +11,7 @@ struct HomeView: View {
                         row("Listing", "A detail page, with a scroll view", "building.2.fill", .vermilion) { ListingDemo() }
                         row("Basket", "A list with steppers and a total", "basket.fill", .sea) { BasketDemo() }
                         row("Parcels", "UIKit, with a table view", "shippingbox.fill", .sun) { ParcelsDemo() }
+                        row("Trip", "An alert of your own", "exclamationmark.bubble.fill", .ink) { TripDemo() }
                         row("Gallery", "UIKit, with a collection view", "square.grid.2x2.fill", .vermilion) { GalleryDemo() }
                     } header: {
                         Text("Your screen, a few lines more")
@@ -23,7 +24,7 @@ struct HomeView: View {
                     }
                     Section("From one screen to another") {
                         row("Stays", "A card grows into its page", "house.fill", .vermilion) { StaysDemo() }
-                        row("Posters", "Pictures leave the grid and return", "photo.fill", .sea) { PinsDemo() }
+                        row("Pins", "Photos leave the grid and return", "photo.fill", .sea) { PinsDemo() }
                         row("Player", "A mini player opens into the full one", "play.fill", .vermilion) { PlayerDemo() }
                         row("Clubs", "A drawer, row by row", "sidebar.left", .ink) { DrawerDemo() }
                         row("Island", "A sheet makes room for the map", "map.fill", .sun) { MapDemo() }
