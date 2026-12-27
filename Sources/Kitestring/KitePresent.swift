@@ -22,7 +22,7 @@ extension UIViewController {
     /// Give only a width, `CGSize(width: 320, height: 0)`, and its constraints decide the height.
     /// At the bottom it is as wide as the screen allows if it sets no size.
     ///
-    /// Give an image view on the page the same `kiteID` as one on the screen below, and the
+    /// Give an image view on the page the same `matchedID` as one on the screen below, and the
     /// picture flies from there to the page, and back when it closes.
     ///
     /// How it looks, such as its colour and corners, is up to its own view.
@@ -379,7 +379,7 @@ private final class KitePresentationController: UIPresentationController {
         super.preferredContentSizeDidChange(forChildContentContainer: container)
         guard size != nil, container === presentedViewController else { return }
         updateSize(container.preferredContentSize)
-        UIView.kite(.steady) { self.containerView?.layoutIfNeeded() }
+        UIView.animate(pace: .steady) { self.containerView?.layoutIfNeeded() }
     }
 
     /// Holds the page, so the page's own view keeps its `transform` and `alpha` for itself.

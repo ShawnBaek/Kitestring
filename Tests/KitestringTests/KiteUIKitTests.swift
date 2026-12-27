@@ -22,7 +22,7 @@ final class KiteUIKitTests: XCTestCase {
         window.isHidden = false
         let tick = UIView(frame: CGRect(x: 0, y: 0, width: 26, height: 26))
         parent.addSubview(tick)
-        tick.kite(appear: .unfurl.with(\.scale, 0.3))
+        tick.show(.unfurl.with(\.scale, 0.3))
         let end = Date().addingTimeInterval(1.2)
         while Date() < end {
             parent.setNeedsLayout()
@@ -36,7 +36,7 @@ final class KiteUIKitTests: XCTestCase {
 
     func testAResizeWhileMovingIsKept() {
         let view = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 50))
-        view.kite(appear: .unfurl)
+        view.show(.unfurl)
         view.bounds.size = CGSize(width: 140, height: 50)
         RunLoop.main.run(until: Date().addingTimeInterval(1))
         XCTAssertEqual(view.bounds.size, CGSize(width: 140, height: 50))

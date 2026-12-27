@@ -17,8 +17,8 @@ struct MapDemo: View {
                 ZStack(alignment: .top) {
                     IslandMap().ignoresSafeArea()
                     // Rides on the edge of the sheet and fades on the way down.
-                    place.kiteFollows(Kite(offsetY: travel), timing: KiteTiming(from: 0, to: 1))
-                    mapTools.kiteFollows(.fade, timing: KiteTiming(from: 0, to: 0.45), reversed: true)
+                    place.showWithProgress(Kite(offsetY: travel), timing: KiteTiming(from: 0, to: 1))
+                    mapTools.hideWithProgress(.fade, timing: KiteTiming(from: 0, to: 0.45))
                 }
             } sheet: {
                 day
@@ -121,7 +121,7 @@ struct MapDemo: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.sea.ignoresSafeArea(edges: .bottom))
             }
-            .kiteFollows(.fade, timing: KiteTiming(from: 0.1, to: 0.8))
+            .showWithProgress(.fade, timing: KiteTiming(from: 0.1, to: 0.8))
         }
         .foregroundStyle(Color.ink)
         .background(.white)

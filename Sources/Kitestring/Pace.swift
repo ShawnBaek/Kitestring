@@ -1,8 +1,8 @@
 /// How fast something moves, and how much it bounces. Named after the wind.
 ///
 ///     .rise.pace(.gust)                      // on any Kite
-///     withAnimation(.kite(.breeze)) { … }    // on any SwiftUI change
-///     UIView.kite(.breeze) { … }             // on any UIKit change
+///     withAnimation(.breeze) { … }           // on any SwiftUI change
+///     UIView.animate(pace: .breeze) { … }          // on any UIKit change
 public struct Pace: Sendable, Equatable {
     /// Perceived length in seconds, as in SwiftUI's `Spring(duration:bounce:)`.
     public var duration: Double
@@ -42,15 +42,26 @@ import SwiftUI
 
 extension Animation {
     /// A spring at one of Kitestring's paces.
-    public static func kite(_ pace: Pace = .steady) -> Animation {
+    public static func pace(_ pace: Pace) -> Animation {
         .spring(response: pace.duration, dampingFraction: 1 - pace.bounce)
     }
+
+    /// The system's own pace for present and dismiss.
+    public static var steady: Animation { .pace(.steady) }
+    /// Light and quick. For small things: buttons, toggles, icons.
+    public static var breeze: Animation { .pace(.breeze) }
+    /// Quick with a small bounce. For things that ask for attention.
+    public static var gust: Animation { .pace(.gust) }
+    /// Slow and calm. For backgrounds and large, quiet changes.
+    public static var drift: Animation { .pace(.drift) }
+    /// Swings past and back. For rare, happy moments.
+    public static var swoop: Animation { .pace(.swoop) }
 }
 
 extension UIView {
     /// Animates changes at one of Kitestring's paces. Can be interrupted and reversed.
-    public static func kite(
-        _ pace: Pace = .steady,
+    public static func animate(
+        pace: Pace,
         animations: @escaping () -> Void,
         completion: (() -> Void)? = nil
     ) {

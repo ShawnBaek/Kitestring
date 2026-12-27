@@ -8,11 +8,11 @@ final class KiteMorphTests: XCTestCase {
     private func card(_ frame: CGRect, radius: CGFloat, color: UIColor, font: CGFloat, title: CGRect) -> UIView {
         let root = UIView()
         let card = UIView(frame: frame)
-        card.kiteID = "card"
+        card.matchedID = "card"
         card.backgroundColor = color
         card.layer.cornerRadius = radius
         let label = UILabel(frame: title)
-        label.kiteID = "title"
+        label.matchedID = "title"
         label.text = "Title"
         label.font = .systemFont(ofSize: font)
         card.addSubview(label)

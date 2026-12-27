@@ -57,9 +57,9 @@ struct BasketDemo: View {
         }
         .overlay(alignment: .top) {
             if on {
-                message.kite(
-                    isShown: $hasOrdered, appear: .rise.with(\.offsetY, -80).pace(.gust).with(\.haptic, .success),
-                    dismiss: .reelIn.with(\.offsetY, -80), drag: .up, haptics: true
+                message.show(
+                    when: $hasOrdered, .rise.with(\.offsetY, -80).pace(.gust).with(\.haptic, .success),
+                    hide: .reelIn.with(\.offsetY, -80), drag: .up, haptics: true
                 )
             } else if hasOrdered {
                 message
@@ -93,7 +93,7 @@ struct BasketDemo: View {
     }
 
     private static let lines = [
-        ("The message drops in, and can be pushed away", ".kite(isShown: $hasOrdered, drag: .up)"),
+        ("The message drops in, and can be pushed away", ".show(when: $hasOrdered, .rise, drag: .up)"),
         ("Digits roll", "RollingNumber(total, format: euros)"),
         ("Light over what is loading", ".shimmer(isLoading)"),
     ]

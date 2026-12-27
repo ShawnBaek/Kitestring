@@ -8,7 +8,7 @@ struct DrawerDemo: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        KiteDrawer(isOpen: $isOpen, haptics: true) {
+        KiteDrawer(isOpen: $isOpen, style: .standard.with(\.background, Color.mist), haptics: true) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Kite clubs").font(.title.bold()).padding(.leading, 12).padding(.bottom, 14)
                 ForEach(Array(Club.all.enumerated()), id: \.element.id) { index, item in
@@ -30,12 +30,12 @@ struct DrawerDemo: View {
                         .background(.white.opacity(item.id == club.id ? 1 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                     .buttonStyle(SoftPress())
-                    .kiteFollows(Kite(offsetX: -14, offsetY: 10), timing: .step(index))
+                    .showWithProgress(Kite(offsetX: -14, offsetY: 10), timing: .step(index))
                 }
                 Spacer()
                 Button("All demos", systemImage: "chevron.left") { dismiss() }
                     .font(.headline).frame(height: 44).padding(.leading, 12)
-                    .kiteFollows(.fade, timing: .step(Club.all.count))
+                    .showWithProgress(.fade, timing: .step(Club.all.count))
             }
             .foregroundStyle(Color.graphite)
             .padding(.leading, 12)

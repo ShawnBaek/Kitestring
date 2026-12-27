@@ -2,12 +2,12 @@
 import SwiftUI
 
 /// Turns one layout into another, element by element. Elements with the same
-/// `kiteID` on both sides travel, resize and restyle; the rest fade.
+/// `matchedID` on both sides travel, resize and restyle; the rest fade.
 ///
 ///     KiteMorph(isOpen: $isOpen, travel: 500) {
-///         MiniPlayer()     // Text(title).kiteID("title")
+///         MiniPlayer()     // Text(title).matchedID("title")
 ///     } to: {
-///         FullPlayer()     // Text(title).font(.largeTitle).kiteID("title")
+///         FullPlayer()     // Text(title).font(.largeTitle).matchedID("title")
 ///     }
 ///
 /// Give every visible element an ID, also those that exist on one side only.
@@ -23,7 +23,7 @@ public struct KiteMorph<From: View, To: View>: View {
     @StateObject private var progress: KiteProgress
     @GestureState private var isTouching = false
 
-    /// Follows any progress you provide, such as one from `pull`.
+    /// Follows any progress you provide, such as one from `normalized`.
     public init(progress: Double, @ViewBuilder from: () -> From, @ViewBuilder to: () -> To) {
         source = .value(progress)
         self.from = from()
@@ -94,13 +94,13 @@ public struct KiteMorph<From: View, To: View>: View {
 extension View {
     /// Pairs this view with the one that has the same ID on the other side of a `KiteMorph`.
     /// It is scaled as a whole, which suits text, icons and buttons.
-    public func kiteID(_ id: some Hashable, timing: KiteTiming = KiteTiming()) -> some View {
+    public func matchedID(_ id: some Hashable, timing: KiteTiming = KiteTiming()) -> some View {
         modifier(MorphElement(id: AnyHashable(id), surface: nil, timing: timing))
     }
 
     /// Pairs an image or a shape. It fills its frame, and its corners, border,
     /// shadow and background colour change along the way.
-    public func kiteID(
+    public func matchedID(
         _ id: some Hashable,
         surface: KiteSurface,
         timing: KiteTiming = KiteTiming()
@@ -109,12 +109,12 @@ extension View {
     }
 
     /// Puts a card behind this view that changes shape and colour during a `KiteMorph`.
-    public func kiteBackground(
+    public func matchedBackground(
         _ id: some Hashable,
         _ surface: KiteSurface,
         timing: KiteTiming = KiteTiming()
     ) -> some View {
-        background(Color.clear.kiteID(id, surface: surface, timing: timing))
+        background(Color.clear.matchedID(id, surface: surface, timing: timing))
     }
 }
 
@@ -285,12 +285,12 @@ private struct MorphElement: ViewModifier {
                     .compositingGroup()
                     .scaleEffect(x: width, y: height, anchor: .topLeading)
                     .offset(x: rect.minX - own.rect.minX, y: rect.minY - own.rect.minY)
-                    .opacity(morph.isTo ? pull(t, from: 0, to: 0.7) : 1 - pull(t, from: 0.3, to: 1))
+                    .opacity(morph.isTo ? normalized(t, from: 0, to: 0.7) : 1 - normalized(t, from: 0.3, to: 1))
             }
         } else {
             content
                 .modifier(SurfaceModifier(surface: surface ?? KiteSurface()))
-                .opacity(morph.isTo ? pull(t, from: 0.5, to: 1) : 1 - pull(t, from: 0, to: 0.5))
+                .opacity(morph.isTo ? normalized(t, from: 0.5, to: 1) : 1 - normalized(t, from: 0, to: 0.5))
         }
     }
 }

@@ -1,7 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// What happens to the screen behind an open `kiteZoom`.
+/// What happens to the screen behind an open `zoomCover`.
 public struct KiteBackdrop: Adjustable, Equatable {
     public var blur: Double
     /// Covers the screen behind with a colour. Use its opacity to set the strength.
@@ -23,27 +23,27 @@ public struct KiteBackdrop: Adjustable, Equatable {
 }
 
 extension View {
-    /// Marks the picture or card a page grows out of. See `kiteZoom`.
-    public func kiteSource(_ id: some Hashable, radius: CGFloat = 0) -> some View {
+    /// Marks the picture or card a page grows out of. See `zoomCover`.
+    public func zoomSource(_ id: some Hashable, radius: CGFloat = 0) -> some View {
         ZoomSourceView(id: AnyHashable(id), radius: radius, content: self)
     }
 
-    /// Opens a page out of the view marked with `kiteSource`, and returns it there.
+    /// Opens a page out of the view marked with `zoomSource`, and returns it there.
     /// The page can be pulled down to close, also halfway through the motion.
     ///
     ///     Grid { photo in
-    ///         Thumbnail(photo).kiteSource(photo.id, radius: 12)
+    ///         Thumbnail(photo).zoomSource(photo.id, radius: 12)
     ///             .onTapGesture { selected = photo }
     ///     }
-    ///     .kiteZoom(item: $selected) { photo in PhotoPage(photo) }
+    ///     .zoomCover(item: $selected) { photo in PhotoPage(photo) }
     ///
     /// Apply it to the view that fills the screen. The top of the page should look
-    /// like the source. Use `kiteFollows` for the parts of the page that arrive later.
+    /// like the source. Use `showWithProgress` for the parts of the page that arrive later.
     ///
     /// The first page an app opens takes longer than the next ones. Pass any item as `preparing`,
     /// such as the first of the list, to lay its page out once, unseen, while the app is idle.
     /// `onAppear` and `task` do not run for it, but the page's `init` and `body` do.
-    public func kiteZoom<Item: Identifiable, Page: View>(
+    public func zoomCover<Item: Identifiable, Page: View>(
         item: Binding<Item?>,
         preparing sample: Item? = nil,
         motion: Kite = .rise,
@@ -288,7 +288,7 @@ private struct Backdrop: ViewModifier {
 
     func body(content: Content) -> some View {
         // Pulling the page away already shows a little of what is behind it.
-        let amount = min(max(engine.progress, 0), 1) * (1 - 0.5 * pull(engine.offset.height, from: 0, to: 360))
+        let amount = min(max(engine.progress, 0), 1) * (1 - 0.5 * normalized(engine.offset.height, from: 0, to: 360))
         content
             .scaleEffect(reduceMotion ? 1 : mix(1, look.scale, amount))
             .blur(radius: look.blur * amount)
@@ -335,7 +335,7 @@ private struct ZoomStage<Page: View>: View {
         )
         // Square at rest, round as soon as it leaves the edges of the screen.
         let away = max(1 - p, engine.offset.height / 400)
-        let corner = mix(source?.radius ?? radius, radius, t) * pull(away, from: 0, to: 0.08)
+        let corner = mix(source?.radius ?? radius, radius, t) * normalized(away, from: 0, to: 0.08)
         let shape = RoundedRectangle(cornerRadius: max(corner, 0), style: .continuous)
 
         ZStack(alignment: .topLeading) {
@@ -352,16 +352,16 @@ private struct ZoomStage<Page: View>: View {
                     .frame(width: from.width, height: from.height)
                     .scaleEffect(rect.width / max(from.width, 1), anchor: .topLeading)
                     .frame(width: rect.width, height: rect.height, alignment: .topLeading)
-                    .opacity(1 - pull(p, from: 0.05, to: 0.45))
+                    .opacity(1 - normalized(p, from: 0.05, to: 0.45))
                     .allowsHitTesting(false)
             }
         }
         .clipShape(shape)
-        .background(shape.fill(.background).shadow(color: .black.opacity(0.22 * pull(away, from: 0, to: 0.1) * pull(p, from: 0, to: 0.3)), radius: 24, y: 10))
+        .background(shape.fill(.background).shadow(color: .black.opacity(0.22 * normalized(away, from: 0, to: 0.1) * normalized(p, from: 0, to: 0.3)), radius: 24, y: 10))
         .contentShape(shape)
         .opacity(reduceMotion || start == nil ? min(max(p, 0), 1) : 1)
         .modifier(Move(
-            scale: 1 - 0.16 * pull(engine.offset.height, from: 0, to: size.height * 0.7),
+            scale: 1 - 0.16 * normalized(engine.offset.height, from: 0, to: size.height * 0.7),
             pivot: rect.width / 2,
             offset: CGSize(width: rect.minX + engine.offset.width, height: rect.minY + engine.offset.height)
         ).ignoredByLayout())

@@ -15,11 +15,11 @@ struct NearbyDemo: View {
             // The middle of the map stays in the middle of what is visible.
             ParkMap()
                 .padding(.vertical, -140)
-                .kiteFollows(Kite(offsetY: 120, opacity: 1), timing: KiteTiming(from: 0, to: 0.5))
+                .showWithProgress(Kite(offsetY: 120, opacity: 1), timing: KiteTiming(from: 0, to: 0.5))
                 .background(Color.sky)
                 .overlay(alignment: .topLeading) {
                     BackButton().padding(.leading, 20).padding(.top, 66)
-                        .kiteFollows(.fade, timing: KiteTiming(from: 0.55, to: 0.8), reversed: true)
+                        .hideWithProgress(.fade, timing: KiteTiming(from: 0.55, to: 0.8))
                 }
         } accessory: {
             mapButtons
@@ -30,7 +30,7 @@ struct NearbyDemo: View {
                     places.opacity(isSearching ? 0 : 1).animation(swap(after: isSearching), value: isSearching).allowsHitTesting(!isSearching).accessibilityHidden(isSearching)
                     results.opacity(isSearching ? 1 : 0).animation(swap(after: !isSearching), value: isSearching).allowsHitTesting(isSearching).accessibilityHidden(!isSearching)
                 }
-                .kiteFollows(.fade, timing: KiteTiming(from: 0.04, to: 0.28))
+                .showWithProgress(.fade, timing: KiteTiming(from: 0.04, to: 0.28))
             }
             .foregroundStyle(Color.ink)
         }
@@ -51,7 +51,7 @@ struct NearbyDemo: View {
     }
 
     private func search(_ on: Bool) {
-        withAnimation(.kite(.breeze)) { isSearching = on }
+        withAnimation(.breeze) { isSearching = on }
         guard on else {
             isTyping = false
             words = ""
@@ -62,7 +62,7 @@ struct NearbyDemo: View {
 
     /// The old list leaves before the new one comes, so they never show through each other.
     private func swap(after leaving: Bool) -> Animation {
-        leaving ? .linear(duration: 0.1) : .kite(.breeze).delay(0.1)
+        leaving ? .linear(duration: 0.1) : .breeze.delay(0.1)
     }
 
     private var searchBar: some View {

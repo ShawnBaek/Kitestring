@@ -63,7 +63,7 @@ public struct Kite: Sendable, Equatable {
 
 /// Settings for dragging a view away.
 ///
-///     .kite(isShown: $isShown, drag: .down.with(\.distance, 200))
+///     .show(when: $isOpen, .rise, drag: .down.with(\.distance, 200))
 public struct KiteDrag: Sendable, Equatable {
     public enum Direction: Sendable { case up, down, left, right }
 

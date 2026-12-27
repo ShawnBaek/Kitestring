@@ -2,19 +2,23 @@
 import SwiftUI
 
 extension View {
-    /// Moves this view along with the `kiteZoom`, `KiteDrawer` or `KiteSheet` around it.
+    /// Shows this view step by step as the surrounding `zoomCover`, `KiteDrawer`, `KiteSheet` or
+    /// `scrollProgress` goes from 0 to 1. It follows the finger, forwards and backwards.
     ///
-    ///     MenuRow().kiteFollows(.rise, timing: .step(index))   // rows arrive one by one
+    ///     MenuRow().showWithProgress(.rise, timing: .step(index))   // rows arrive one by one
     ///
     /// - Parameters:
-    ///   - kite: How the view looks while the container is closed.
-    ///   - reversed: Shows the view while the container is closed instead.
-    public func kiteFollows(
-        _ kite: Kite = .fade,
-        timing: KiteTiming = KiteTiming(from: 0.4),
-        reversed: Bool = false
-    ) -> some View {
-        modifier(Follower(kite: kite, timing: timing, reversed: reversed))
+    ///   - kite: How the view looks at 0.
+    ///   - timing: The part of the way in which it changes.
+    public func showWithProgress(_ kite: Kite = .fade, timing: KiteTiming = KiteTiming(from: 0.4)) -> some View {
+        modifier(Follower(kite: kite, timing: timing, reversed: false))
+    }
+
+    /// Hides this view step by step as the progress around it goes from 0 to 1. The opposite of `showWithProgress`.
+    ///
+    ///     SearchBar().hideWithProgress(.fade)    // only while the sheet is lowered
+    public func hideWithProgress(_ kite: Kite = .fade, timing: KiteTiming = KiteTiming(from: 0.4)) -> some View {
+        modifier(Follower(kite: kite, timing: timing, reversed: true))
     }
 }
 
@@ -23,7 +27,7 @@ struct ContainerProgressKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Progress of the surrounding `kiteZoom`, `KiteDrawer` or `KiteSheet`: 0 closed, 1 open.
+    /// Progress of the surrounding `zoomCover`, `KiteDrawer` or `KiteSheet`: 0 closed, 1 open.
     public package(set) var kiteProgress: Double {
         get { self[ContainerProgressKey.self] }
         set { self[ContainerProgressKey.self] = newValue }

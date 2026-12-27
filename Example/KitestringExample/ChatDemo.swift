@@ -4,7 +4,8 @@ import SwiftUI
 struct ChatDemo: View {
     private struct Message: Identifiable, Equatable {
         let id = UUID()
-        let text: String
+        /// `nil` while it is being written.
+        var text: String?
         let isMine: Bool
         var isNew = true
     }
@@ -14,7 +15,6 @@ struct ChatDemo: View {
         Message(text: "15 knots after lunch", isMine: true, isNew: false),
     ]
     @State private var draft = ""
-    @State private var isTyping = false
     @State private var replies = 0
 
     private let answers = [
@@ -23,23 +23,18 @@ struct ChatDemo: View {
         "Ha, deal. Loser buys noodles.",
     ]
 
+    private var isTyping: Bool { messages.contains { $0.text == nil } }
+
     var body: some View {
         ScrollViewReader { reader in
             ScrollView {
                 VStack(spacing: 8) {
                     ForEach(messages) { bubble($0) }
-                    TypingDots(.standard.with(\.color, .ink).with(\.size, 9))
-                        .padding(.horizontal, 18)
-                        .frame(height: 44)
-                        .background(.white, in: Capsule())
-                        .kite(isShown: isTyping, appear: .unfurl, dismiss: .fade)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     Color.clear.frame(height: 1).id("end")
                 }
                 .padding(16)
             }
             .onChange(of: messages) { withAnimation { reader.scrollTo("end") } }
-            .onChange(of: isTyping) { withAnimation { reader.scrollTo("end") } }
         }
         .background(Color.sky)
         .safeAreaInset(edge: .bottom) { composer }
@@ -61,18 +56,26 @@ struct ChatDemo: View {
     }
 
     private func bubble(_ message: Message) -> some View {
-        Group {
-            if message.isMine || !message.isNew {
-                Text(message.text)
+        // One bubble from the dots to the last word, so it grows instead of being replaced.
+        ZStack(alignment: .topLeading) {
+            if let text = message.text {
+                if message.isMine || !message.isNew {
+                    Text(text)
+                } else {
+                    TypewriterText(text, style: .reply).transition(.identity)
+                }
             } else {
-                TypewriterText(message.text)
+                TypingDots(.standard.with(\.color, .ink).with(\.size, 9))
+                    .frame(height: 22)
+                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
             }
         }
         .foregroundStyle(message.isMine ? Color.white : .ink)
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
-        .background(message.isMine ? Color.sea : .white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .kite(appear: message.isNew ? (message.isMine ? .sent : .unfurl) : .fade)
+        .background(message.isMine ? Color.sea : .white)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .show(message.isNew ? (message.isMine ? .sent : .unfurl) : .fade)
         .frame(maxWidth: 290, alignment: message.isMine ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: message.isMine ? .trailing : .leading)
     }
@@ -98,16 +101,17 @@ struct ChatDemo: View {
 
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespaces)
-        messages.append(Message(text: text.isEmpty ? "Then we fly at two" : text, isMine: true))
+        let mine = Message(text: text.isEmpty ? "Then we fly at two" : text, isMine: true)
+        // The dots stay below the last message.
+        withAnimation(.steady) { messages.insert(mine, at: isTyping ? messages.count - 1 : messages.count) }
         draft = ""
         Haptic.light.play()
         guard !isTyping else { return }
         Task {
             try? await Task.sleep(for: .seconds(0.6))
-            isTyping = true
+            messages.append(Message(text: nil, isMine: false))
             try? await Task.sleep(for: .seconds(2.2))
-            isTyping = false
-            messages.append(Message(text: answers[replies % answers.count], isMine: false))
+            withAnimation(.steady) { messages[messages.count - 1].text = answers[replies % answers.count] }
             replies += 1
         }
     }
@@ -116,6 +120,11 @@ struct ChatDemo: View {
 private extension Kite {
     /// Your own preset is one line.
     static let sent = Kite.rise.with(\.offsetY, 46).with(\.scale, 0.9).pace(.gust)
+}
+
+private extension TypewriterText.Style {
+    /// Quick and soft: the words follow the bubble as it grows.
+    static let reply = standard.with(\.color, .ink).with(\.charactersPerSecond, 130).with(\.softness, 24).with(\.delay, 0.14)
 }
 
 #Preview { NavigationStack { ChatDemo() } }

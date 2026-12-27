@@ -21,7 +21,7 @@ struct StaysDemo: View {
             .padding(.bottom, 12)
         }
         .background(Color.white.ignoresSafeArea())
-        .kiteZoom(item: $selected, preparing: Rehearsal.isCold ? nil : Stay.all.first, motion: Rehearsal.motion, haptics: true) { stay in
+        .zoomCover(item: $selected, preparing: Rehearsal.isCold ? nil : Stay.all.first, motion: Rehearsal.motion, haptics: true) { stay in
             StayPage(stay: stay) { selected = nil }.background(ProgressProbe())
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -44,7 +44,7 @@ struct StaysDemo: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Photo(stay.photo)
                                     .frame(width: width, height: width * 200 / 186)
-                                    .kiteSource(stay.id, radius: 24)
+                                    .zoomSource(stay.id, radius: 24)
                                     .padding(.bottom, 6)
                                 HStack {
                                     Text(stay.name).font(.subheadline.weight(.semibold))
@@ -88,7 +88,7 @@ private struct StayPage: View {
                     if isLoaded { details.transition(.opacity) } else { TypingDots().padding(.top, 24) }
                 }
                 .frame(maxWidth: .infinity)
-                .kiteFollows(.fade, timing: KiteTiming(from: 0.45, to: 0.95))
+                .showWithProgress(.fade, timing: KiteTiming(from: 0.45, to: 0.95))
                 .padding(24)
                 .padding(.top, 6)
                 .frame(maxWidth: .infinity, minHeight: 480, alignment: .top)
@@ -109,13 +109,13 @@ private struct StayPage: View {
                     .frame(width: 44, height: 44).background(.white, in: Circle())
             }
             .accessibilityLabel("Back")
-            .kiteFollows(.fade, timing: KiteTiming(from: 0.6))
+            .showWithProgress(.fade, timing: KiteTiming(from: 0.6))
             .padding(.leading, 20)
             .padding(.top, 6)
         }
         .task {
             try? await Task.sleep(for: .seconds(0.9))
-            withAnimation(.kite(.breeze)) { isLoaded = true }
+            withAnimation(.breeze) { isLoaded = true }
         }
     }
 

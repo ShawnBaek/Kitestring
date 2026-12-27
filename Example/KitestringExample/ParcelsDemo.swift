@@ -22,11 +22,11 @@ final class ParcelsViewController: UITableViewController {
         makeBanner()
 
         // Kitestring: the header follows the finger.
-        tableView.kiteScroll(from: 0, to: 150) { [weak self] progress in
+        tableView.onScrollProgress(from: 0, to: 150) { [weak self] progress in
             guard let self, on else { return }
             picture.alpha = 1 - progress
             picture.transform = CGAffineTransform(translationX: 0, y: 70 * progress).scaledBy(x: 1 - 0.4 * progress, y: 1 - 0.4 * progress)
-            countLabel.alpha = 1 - pull(progress, from: 0, to: 0.6)
+            countLabel.alpha = 1 - normalized(progress, from: 0, to: 0.6)
         }
     }
 
@@ -68,7 +68,7 @@ final class ParcelsViewController: UITableViewController {
         if let cell = tableView.cellForRow(at: indexPath) as? ParcelCell {
             configure(cell, parcel)
             // Kitestring: the tick grows into place.
-            if on, parcel.isHere { cell.accessoryView?.kite(appear: .unfurl.with(\.scale, 0.3).pace(.swoop)) }
+            if on, parcel.isHere { cell.accessoryView?.show(.unfurl.with(\.scale, 0.3).pace(.swoop)) }
         }
         updateCount()
         banner.text = "\(parcel.name) delivered"
@@ -78,7 +78,7 @@ final class ParcelsViewController: UITableViewController {
     private func configure(_ cell: ParcelCell, _ parcel: Parcel) {
         cell.picture.image = Photo.image(parcel.photo)
         // Kitestring: the card has a picture with the same ID, so this one flies there.
-        cell.picture.kiteID = on ? parcel.photo : nil
+        cell.picture.matchedID = on ? parcel.photo : nil
         cell.nameLabel.text = parcel.name
         cell.detailLabel.text = parcel.isHere ? "Delivered" : parcel.arrival
         let tick = UIImageView(image: UIImage(systemName: "checkmark.circle.fill"))
@@ -91,12 +91,13 @@ final class ParcelsViewController: UITableViewController {
 
     private func show(_ isShown: Bool) {
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hideBanner), object: nil)
-        if on {
+        if on, isShown {
             // Kitestring: a banner that can be pushed away.
-            banner.kite(
-                isShown: isShown, appear: .rise.with(\.offsetY, 90).pace(.gust), dismiss: .reelIn.with(\.offsetY, 90),
-                drag: .down, haptics: true
+            banner.show(
+                .rise.with(\.offsetY, 90).pace(.gust), hide: .reelIn.with(\.offsetY, 90), drag: .down, haptics: true
             )
+        } else if on {
+            banner.hide()
         } else {
             banner.isHidden = !isShown
         }
@@ -148,11 +149,11 @@ final class ParcelsViewController: UITableViewController {
 
     static let lines = [
         ("A card that can be dragged away", "present(card, kite: .rise, at: .bottom,\n        drag: .down)"),
-        ("The picture flies into the card", "cell.picture.kiteID = parcel.id\ncard.picture.kiteID = parcel.id"),
-        ("Its parts arrive one by one", "[title, detail, track, button].kite()"),
-        ("The header follows the finger", "tableView.kiteScroll(from: 0, to: 150) { … }"),
-        ("The tick grows into place", "tick.kite(appear: .unfurl)"),
-        ("A banner that can be pushed away", "banner.kite(drag: .down, haptics: true)"),
+        ("The picture flies into the card", "cell.picture.matchedID = parcel.id\ncard.picture.matchedID = parcel.id"),
+        ("Its parts arrive one by one", "[title, detail, track, button].show(.rise)"),
+        ("The header follows the finger", "tableView.onScrollProgress(from: 0, to: 150) { … }"),
+        ("The tick grows into place", "tick.show(.unfurl)"),
+        ("A banner that can be pushed away", "banner.show(.rise, drag: .down)"),
     ]
 }
 
@@ -246,7 +247,7 @@ private final class ParcelViewController: UIViewController {
         view.layer.cornerCurve = .continuous
 
         let picture = UIImageView(image: Photo.image(parcel.photo))
-        picture.kiteID = isLifted ? parcel.photo : nil
+        picture.matchedID = isLifted ? parcel.photo : nil
         picture.contentMode = .scaleAspectFill
         picture.clipsToBounds = true
         picture.layer.cornerRadius = 38
@@ -292,11 +293,11 @@ private final class ParcelViewController: UIViewController {
         super.viewWillAppear(animated)
         // Kitestring: the parts arrive one after the other, and the line fills up.
         guard isLifted else { return }
-        [titleLabel, detailLabel, track, button].kite(after: 0.03, gap: 0.035)
+        [titleLabel, detailLabel, track, button].show(after: 0.03, gap: 0.035)
         guard !parcel.isHere, parcel.step > 0 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self, view.isUserInteractionEnabled else { return }
-            UIView.kite(.drift) { self.track.step = self.parcel.step }
+            UIView.animate(pace: .drift) { self.track.step = self.parcel.step }
         }
     }
 
@@ -308,7 +309,7 @@ private final class ParcelViewController: UIViewController {
         configuration.cornerStyle = .capsule
         if !parcel.isHere { configuration.baseBackgroundColor = UIColor(.vermilion) }
         button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in self?.finish() })
-        if isLifted { button.kitePress() }
+        if isLifted { button.shrinkOnPress() }
     }
 
     private func finish() {
@@ -317,7 +318,7 @@ private final class ParcelViewController: UIViewController {
         view.isUserInteractionEnabled = false
         detailLabel.text = "Delivered"
         Haptic.success.play()
-        UIView.kite(.steady) { self.track.step = 3 }
+        UIView.animate(pace: .steady) { self.track.step = 3 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
             guard let self else { return }
             dismiss(animated: true)

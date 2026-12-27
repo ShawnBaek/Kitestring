@@ -67,18 +67,18 @@ struct PlayerDemo: View {
     private var mini: some View {
         HStack(spacing: 12) {
             Photo(current.photo)
-                .kiteID("cover", surface: KiteSurface(radius: 9))
+                .matchedID("cover", surface: KiteSurface(radius: 9))
                 .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 1) {
-                Text(current.title).font(.system(size: 16, weight: .semibold)).kiteID("title", timing: wordTiming)
-                Text(current.artist).font(.system(size: 13)).opacity(0.7).kiteID("artist", timing: wordTiming)
+                Text(current.title).font(.system(size: 16, weight: .semibold)).matchedID("title", timing: wordTiming)
+                Text(current.artist).font(.system(size: 13)).opacity(0.7).matchedID("artist", timing: wordTiming)
             }
             Spacer(minLength: 0)
-            playButton(size: 20).frame(width: 44, height: 44).kiteID("play")
+            playButton(size: 20).frame(width: 44, height: 44).matchedID("play")
         }
         .foregroundStyle(.white)
         .padding(9)
-        .kiteBackground("card", KiteSurface(
+        .matchedBackground("card", KiteSurface(
             current.shade, radius: 20, shadowColor: .black.opacity(0.5), shadowRadius: 16, shadowY: 8
         ))
         .contentShape(Rectangle())
@@ -91,26 +91,26 @@ struct PlayerDemo: View {
                 Image(systemName: "chevron.down").font(.system(size: 20, weight: .bold)).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Close player")
-            .kiteID("close", timing: KiteTiming(from: 0.4))
+            .matchedID("close", timing: KiteTiming(from: 0.4))
             .padding(.leading, -12)
             Spacer(minLength: 12)
             Photo(current.photo)
-                .kiteID("cover", surface: KiteSurface(
+                .matchedID("cover", surface: KiteSurface(
                     radius: 28, shadowColor: .black.opacity(0.4), shadowRadius: 30, shadowY: 18
                 ))
                 .aspectRatio(1, contentMode: .fit)
             Spacer(minLength: 24)
-            Text(current.title).font(.display(30, .heavy)).kiteID("title", timing: wordTiming)
-            Text(current.artist).font(.system(size: 19)).opacity(0.7).kiteID("artist", timing: wordTiming).padding(.top, 4)
+            Text(current.title).font(.display(30, .heavy)).matchedID("title", timing: wordTiming)
+            Text(current.artist).font(.system(size: 19)).opacity(0.7).matchedID("artist", timing: wordTiming).padding(.top, 4)
             Scrubber(length: current.length)
-                .kiteID("scrubber", timing: KiteTiming(from: 0.7))
+                .matchedID("scrubber", timing: KiteTiming(from: 0.7))
                 .padding(.top, 28)
             HStack {
-                skip(-1, "backward.fill").kiteID("back", timing: KiteTiming(from: 0.2))
+                skip(-1, "backward.fill").matchedID("back", timing: KiteTiming(from: 0.2))
                 Spacer()
-                playButton(size: 46).frame(width: 88, height: 88).kiteID("play")
+                playButton(size: 46).frame(width: 88, height: 88).matchedID("play")
                 Spacer()
-                skip(1, "forward.fill").kiteID("next", timing: KiteTiming(from: 0.2))
+                skip(1, "forward.fill").matchedID("next", timing: KiteTiming(from: 0.2))
             }
             .padding(.horizontal, 26)
             .padding(.top, 14)
@@ -120,7 +120,7 @@ struct PlayerDemo: View {
         .padding(.top, insets.top)
         .padding(.bottom, insets.bottom + 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .kiteBackground("card", KiteSurface(current.shade, radius: 44))
+        .matchedBackground("card", KiteSurface(current.shade, radius: 44))
     }
 
     private func playButton(size: CGFloat) -> some View {
@@ -164,7 +164,7 @@ private struct Scrubber: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged {
-                    played = pull($0.location.x, from: 0, to: proxy.size.width)
+                    played = normalized($0.location.x, from: 0, to: proxy.size.width)
                 })
             }
             .frame(height: 24)

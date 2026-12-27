@@ -11,6 +11,8 @@ public struct TypingDots: View {
         public var size: CGFloat = 8
         public var spacing: CGFloat = 5
         public var color: Color = .secondary
+        /// What each dot looks like.
+        public var shape = AnyShape(Circle())
         /// How high each dot jumps, in points.
         public var height: CGFloat = 6
         /// Opacity of a resting dot. It reaches 1 at the top.
@@ -49,7 +51,7 @@ public struct TypingDots: View {
             HStack(spacing: style.spacing) {
                 ForEach(0..<max(style.count, 0), id: \.self) { dot in
                     let lift = style.lift(of: dot, at: time)
-                    Circle()
+                    style.shape
                         .fill(style.color)
                         .frame(width: style.size, height: style.size)
                         .opacity(style.restingOpacity + (1 - style.restingOpacity) * lift)

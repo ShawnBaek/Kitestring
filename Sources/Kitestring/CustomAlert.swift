@@ -34,14 +34,14 @@ let alertDim = UIColor { UIColor(white: 0, alpha: $0.userInterfaceStyle == .dark
 extension View {
     /// Shows your own alert with the motion of the system's, over everything on the screen.
     ///
-    ///     Trip().kiteAlert(isPresented: $isAsking) {
+    ///     Trip().customAlert(isPresented: $isAsking) {
     ///         MyAlert()                       // any view, with its own background and corners
     ///     }
     ///
     /// It closes when `isPresented` turns false. A tap beside it does nothing.
     ///
     /// - Parameter dim: Laid over the screen behind the alert. The system's shade if left out.
-    public func kiteAlert<Alert: View>(
+    public func customAlert<Alert: View>(
         isPresented: Binding<Bool>,
         appear: Kite = .alert,
         dismiss: Kite = .alertAway,

@@ -39,14 +39,14 @@ final class GalleryViewController: UICollectionViewController {
         _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath
     ) {
         // Kitestring: cells arrive one after the other.
-        if on { collectionView.kite(cell, at: indexPath) }
+        if on { collectionView.show(cell, at: indexPath) }
     }
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let page = StayViewController(stays[indexPath.item])
         if on {
             // Kitestring: the page grows out of the picture.
-            present(page, kiteFrom: (collectionView.cellForItem(at: indexPath) as? StayCell)?.picture, haptics: true)
+            present(page, growingFrom: (collectionView.cellForItem(at: indexPath) as? StayCell)?.picture, haptics: true)
         } else {
             page.modalPresentationStyle = .fullScreen
             present(page, animated: true)
@@ -54,11 +54,11 @@ final class GalleryViewController: UICollectionViewController {
     }
 
     static let lines = [
-        ("Cells arrive one after the other", "collectionView.kite(cell, at: indexPath)"),
-        ("A cell gives under the finger", "cell.kitePress()"),
-        ("The page grows out of the picture", "present(page, kiteFrom: cell.picture)"),
-        ("Its parts arrive after it", "[titleLabel, noteLabel, button].kite()"),
-        ("The picture follows the sheet", "sheet.kiteProgress(from: 0.5, to: 0.9) { … }"),
+        ("Cells arrive one after the other", "collectionView.show(cell, at: indexPath)"),
+        ("A cell gives under the finger", "cell.shrinkOnPress()"),
+        ("The page grows out of the picture", "present(page, growingFrom: cell.picture)"),
+        ("Its parts arrive after it", "[titleLabel, noteLabel, button].show(.rise)"),
+        ("The picture follows the sheet", "sheet.onProgress(from: 0.5, to: 0.9) { … }"),
     ]
 }
 
@@ -86,7 +86,7 @@ private final class StayCell: UICollectionViewCell {
         isAccessibilityElement = true
         accessibilityTraits = .button
         // Kitestring: gives under the finger.
-        if on { kitePress() }
+        if on { shrinkOnPress() }
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
@@ -158,7 +158,7 @@ private final class StayViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // Kitestring: the parts arrive after the page.
-        if on { [titleLabel, placeLabel, noteLabel, button].kite() }
+        if on { [titleLabel, placeLabel, noteLabel, button].show(.rise) }
     }
 
     private func openSheet() {
@@ -167,7 +167,7 @@ private final class StayViewController: UIViewController {
         sheet?.detents = [.medium(), .large()]
         sheet?.prefersGrabberVisible = true
         // Kitestring: the picture follows the sheet on its way up.
-        if on { sheet?.kiteProgress(haptics: true) { [weak rooms] in rooms?.open($0) } } else { rooms.open(1) }
+        if on { sheet?.onProgress(haptics: true) { [weak rooms] in rooms?.open($0) } } else { rooms.open(1) }
         present(rooms, animated: true)
     }
 }

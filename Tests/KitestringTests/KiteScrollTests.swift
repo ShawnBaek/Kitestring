@@ -9,7 +9,7 @@ final class KiteScrollTests: XCTestCase {
         let scroll = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
         scroll.contentSize = CGSize(width: 100, height: 1000)
         var seen: [Double] = []
-        scroll.kiteScroll(from: 100, to: 200) { seen.append($0) }
+        scroll.onScrollProgress(from: 100, to: 200) { seen.append($0) }
         for y in [0, 50, 150, 200, 400, 150] { scroll.contentOffset.y = CGFloat(y) }
         XCTAssertEqual(seen, [0, 0.5, 1, 0.5])
     }
@@ -17,8 +17,8 @@ final class KiteScrollTests: XCTestCase {
     func testCallingAgainReplacesTheFirst() {
         let scroll = UIScrollView()
         var (first, second) = (0, 0)
-        scroll.kiteScroll(to: 100) { _ in first += 1 }
-        scroll.kiteScroll(to: 100) { _ in second += 1 }
+        scroll.onScrollProgress(to: 100) { _ in first += 1 }
+        scroll.onScrollProgress(to: 100) { _ in second += 1 }
         scroll.contentOffset.y = 50
         XCTAssertEqual(first, 1)
         XCTAssertEqual(second, 2)

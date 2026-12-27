@@ -114,7 +114,9 @@ package struct KitePan: UIViewRepresentable {
         package func gestureRecognizer(
             _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
         ) -> Bool {
-            other is UIPanGestureRecognizer && !(other is UIScreenEdgePanGestureRecognizer)
+            // A sheet inside a drawer: two of these would wait for each other for ever.
+            if other.delegate is Coordinator { return false }
+            return other is UIPanGestureRecognizer && !(other is UIScreenEdgePanGestureRecognizer)
         }
     }
 }

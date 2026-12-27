@@ -30,7 +30,7 @@ struct TripDemo: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { AddedButton(lines: Self.lines) }
         // Kitestring: our own alert, with the motion of the system's.
-        .kiteAlert(isPresented: asking(on)) {
+        .customAlert(isPresented: asking(on)) {
             CancelAlert { isAsking = false } cancel: { (isAsking, isCancelled) = (false, true) }
         }
         // Without it: the system's alert.
@@ -51,7 +51,7 @@ struct TripDemo: View {
     }
 
     private static let lines = [
-        ("Your own alert, moving like Apple's", ".kiteAlert(isPresented: $isAsking) {\n    CancelAlert()\n}"),
+        ("Your own alert, moving like Apple's", ".customAlert(isPresented: $isAsking) {\n    CancelAlert()\n}"),
         ("The same in UIKit", "presentAlert(myAlert)"),
     ]
 }
