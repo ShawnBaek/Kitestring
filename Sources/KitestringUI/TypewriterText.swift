@@ -10,6 +10,8 @@ public struct TypewriterText: View {
         public var charactersPerSecond = 40.0
         /// How many letters fade in at the same time. 0 shows them at once.
         public var softness = 4
+        /// Color of the letters. Set it here when it is not `.primary`, so that fading letters have it too.
+        public var color: Color = .primary
         /// Seconds to wait before the first letter.
         public var delay = 0.0
 
@@ -31,7 +33,7 @@ public struct TypewriterText: View {
 
     public var body: some View {
         // The whole text is laid out from the start, so nothing around it jumps.
-        Text(attributed)
+        Text(attributed).foregroundColor(style.color)
             .accessibilityLabel(Text(verbatim: text))
             .onAppear { type(text) }
             .onChange(of: text) { type($0) }
@@ -46,7 +48,7 @@ public struct TypewriterText: View {
         for (index, letter) in text.dropFirst(solid).prefix(max(style.softness, 0)).enumerated() {
             var part = AttributedString(String(letter))
             let opacity = Double(head - solid - index) / Double(style.softness + 1)
-            part.foregroundColor = .primary.opacity(min(max(opacity, 0), 1))
+            part.foregroundColor = style.color.opacity(min(max(opacity, 0), 1))
             result += part
         }
         var rest = AttributedString(String(text.dropFirst(solid + max(style.softness, 0))))

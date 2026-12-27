@@ -1,11 +1,11 @@
 #if os(iOS)
 import UIKit
 
-/// Turns one view into another, element by element. Subviews with the same `kiteID`
+/// Turns one view into another, element by element. Subviews with the same `matchedID`
 /// change position, size, corner radius, colours and font together; the rest fade.
 ///
-///     mini.titleLabel.kiteID = "title"
-///     full.titleLabel.kiteID = "title"
+///     mini.titleLabel.matchedID = "title"
+///     full.titleLabel.matchedID = "title"
 ///
 ///     let morph = KiteMorphView(from: mini, to: full)
 ///     morph.open()              // animate
@@ -17,7 +17,7 @@ import UIKit
 public final class KiteMorphView: UIView {
     public let from: UIView
     public let to: UIView
-    /// Timing per `kiteID`. Elements without one use the whole transition.
+    /// Timing per `matchedID`. Elements without one use the whole transition.
     public var timing: [AnyHashable: KiteTiming] = [:]
     /// Points the finger moves up to open completely. `nil` turns dragging off.
     public var travel: CGFloat? {
@@ -131,7 +131,7 @@ public final class KiteMorphView: UIView {
 extension UIView {
     /// Tagged views from back to front.
     fileprivate var kiteElements: [(id: AnyHashable, view: UIView)] {
-        (kiteID.map { [($0, self)] } ?? []) + subviews.flatMap(\.kiteElements)
+        (matchedID.map { [($0, self)] } ?? []) + subviews.flatMap(\.kiteElements)
     }
 }
 
@@ -198,8 +198,8 @@ private final class Element {
                 roundedRect: box.bounds, cornerRadius: box.layer.cornerRadius
             ).cgPath
         }
-        if from == nil { box.alpha = pull(t, from: 0.5, to: 1) }
-        if to == nil { box.alpha = 1 - pull(t, from: 0, to: 0.5) }
+        if from == nil { box.alpha = normalized(t, from: 0.5, to: 1) }
+        if to == nil { box.alpha = 1 - normalized(t, from: 0, to: 0.5) }
 
         if let label, let small = a.font, let large = b.font {
             label.frame = box.bounds
@@ -222,7 +222,7 @@ private final class Element {
             if look.isImage {
                 view.alpha = isTo ? min(max(t, 0), 1) : 1
             } else {
-                view.alpha = isTo ? pull(t, from: 0, to: 0.7) : 1 - pull(t, from: 0.3, to: 1)
+                view.alpha = isTo ? normalized(t, from: 0, to: 0.7) : 1 - normalized(t, from: 0.3, to: 1)
             }
         }
     }

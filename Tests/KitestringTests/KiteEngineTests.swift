@@ -111,12 +111,12 @@ final class KiteEngineTests: XCTestCase {
     func testUIKitViewAnimatesOnItsOwn() async throws {
         let view = UIView()
         let done = expectation(description: "hidden")
-        view.kite(onDismiss: { done.fulfill() })
+        view.show(onHide: { done.fulfill() })
         XCTAssertEqual(view.alpha, 0)
         try await Task.sleep(nanoseconds: 1_500_000_000)
         XCTAssertEqual(view.alpha, 1)
         XCTAssertEqual(view.transform, .identity)
-        view.kite(isShown: false)
+        view.hide()
         await fulfillment(of: [done], timeout: 3)
         XCTAssertTrue(view.isHidden)
     }
@@ -125,7 +125,7 @@ final class KiteEngineTests: XCTestCase {
         weak var released: UIView?
         autoreleasepool {
             let view = UIView()
-            view.kite()
+            view.show()
             released = view
         }
         XCTAssertNil(released)

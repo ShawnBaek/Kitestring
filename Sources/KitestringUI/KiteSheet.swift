@@ -5,7 +5,7 @@ import SwiftUI
 ///
 ///     KiteSheet(isRaised: $isRaised, top: 90, peek: 120) {
 ///         MapView()
-///         SearchBar().kiteFollows(.fade, reversed: true)   // only while lowered
+///         SearchBar().hideWithProgress(.fade)   // only while lowered
 ///     } sheet: {
 ///         Today()
 ///     }
@@ -13,7 +13,7 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
     @Binding private var isRaised: Bool
     private let top: CGFloat
     private let peek: CGFloat
-    private let radius: CGFloat
+    private let style: KiteSheetStyle
     private let motion: Kite
     private let haptics: Bool
     private let behind: Behind
@@ -23,11 +23,12 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
     /// - Parameters:
     ///   - top: Space above the raised sheet, below the safe area.
     ///   - peek: Height that stays visible when lowered, above the safe area.
+    ///   - style: Colors, sizes and shapes. Start from `.standard` and change what you like.
     public init(
         isRaised: Binding<Bool>,
         top: CGFloat = 80,
         peek: CGFloat = 110,
-        radius: CGFloat = 28,
+        style: KiteSheetStyle = .standard,
         motion: Kite = .rise,
         haptics: Bool = false,
         @ViewBuilder behind: () -> Behind,
@@ -36,7 +37,7 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
         _isRaised = isRaised
         self.top = top
         self.peek = peek
-        self.radius = radius
+        self.style = style
         self.motion = motion
         self.haptics = haptics
         self.behind = behind()
@@ -49,16 +50,25 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
             let p = progress.value
             let travel = max(proxy.size.height - peek - top, 1)
             let y = top + travel * (1 - p)
-            let shape = UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous)
+            let shape = UnevenRoundedRectangle(topLeadingRadius: style.radius, topTrailingRadius: style.radius, style: .continuous)
             ZStack(alignment: .top) {
                 behind.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay {
+                        Rectangle().fill(style.veil).opacity(min(max(p, 0), 1)).ignoresSafeArea().allowsHitTesting(false)
+                    }
                 sheet
                     .frame(width: proxy.size.width, height: proxy.size.height - top)
-                    .overlay(alignment: .top) { handle }
+                    .overlay(alignment: .top) {
+                        SheetHandle(style: style.handle, index: isRaised ? 1 : 0, count: 2) { isRaised = $0 == 1 }
+                    }
                     .mask { shape.ignoresSafeArea(edges: .bottom) }
                     .background {
-                        shape.fill(.background).shadow(color: .black.opacity(0.16), radius: 18)
+                        shape.fill(style.background).shadow(style.shadow)
                             .ignoresSafeArea(edges: .bottom)
+                    }
+                    .overlay {
+                        shape.strokeBorder(style.borderColor, lineWidth: style.borderWidth)
+                            .ignoresSafeArea(edges: .bottom).allowsHitTesting(false)
                     }
                     .offset(y: y)
             }
@@ -76,22 +86,16 @@ public struct KiteSheet<Behind: View, Sheet: View>: View {
                 }
             ))
         }
-        .onChange(of: isRaised) { progress.open($0) }
-        .onAppear {
-            progress.motion = motion
-            progress.haptics = haptics
+        .onChange(of: isRaised) {
+            prepare()
+            progress.open($0)
         }
+        .onAppear(perform: prepare)
     }
 
-    /// Nothing to see: lets VoiceOver raise and lower the sheet, with a swipe up or down.
-    private var handle: some View {
-        Color.clear
-            .frame(width: 80, height: 16)
-            .allowsHitTesting(false)
-            .accessibilityElement()
-            .accessibilityLabel("Sheet height")
-            .accessibilityValue(isRaised ? "2 of 2" : "1 of 2")
-            .accessibilityAdjustableAction { isRaised = $0 == .increment }
+    private func prepare() {
+        progress.motion = motion
+        progress.haptics = haptics
     }
 }
 #endif

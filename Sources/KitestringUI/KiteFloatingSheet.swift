@@ -32,12 +32,11 @@ public enum KiteStop: Hashable, Sendable {
 ///     }
 ///
 /// Inside, `kiteProgress` is spread evenly over the stops: with three of them, the middle
-/// one is always 0.5. Use it through `kiteFollows`.
+/// one is always 0.5. Use it through `showWithProgress`.
 public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: View {
     @Binding private var stop: KiteStop
     private let stops: [KiteStop]
-    private let margin: CGFloat
-    private let radius: CGFloat
+    private let style: KiteFloatingSheetStyle
     private let motion: Kite
     private let haptics: Bool
     private let behind: Behind
@@ -47,12 +46,11 @@ public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: Vie
 
     /// - Parameters:
     ///   - stops: From low to high.
-    ///   - margin: Space around the card at the lowest stop.
+    ///   - style: Colors, sizes and shapes. Start from `.standard` and change what you like.
     public init(
         stop: Binding<KiteStop>,
         stops: [KiteStop] = [.height(76), .fraction(0.45), .full],
-        margin: CGFloat = 12,
-        radius: CGFloat = 36,
+        style: KiteFloatingSheetStyle = .standard,
         motion: Kite = .rise,
         haptics: Bool = false,
         @ViewBuilder behind: () -> Behind,
@@ -61,8 +59,7 @@ public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: Vie
     ) {
         _stop = stop
         self.stops = stops
-        self.margin = margin
-        self.radius = radius
+        self.style = style
         self.motion = motion
         self.haptics = haptics
         self.behind = behind()
@@ -81,15 +78,22 @@ public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: Vie
             stage(size: size, heights: heights)
                 .ignoresSafeArea()
                 .onAppear {
-                    engine.motion = motion
-                    engine.haptics = haptics
+                    prepare()
                     engine.place(heights: heights, at: index)
                 }
                 .onChange(of: heights) { engine.place(heights: $0, at: index) }
         }
         // The keyboard slides over the sheet instead of pushing it.
         .ignoresSafeArea(.keyboard)
-        .onChange(of: stop) { _ in engine.head(to: index) }
+        .onChange(of: stop) { _ in
+            prepare()
+            engine.head(to: index)
+        }
+    }
+
+    private func prepare() {
+        engine.motion = motion
+        engine.haptics = haptics
     }
 
     private var index: Int { stops.firstIndex(of: stop) ?? 0 }
@@ -100,8 +104,9 @@ public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: Vie
         let clamped = min(max(p, 0), 1)
         // Above this, the sheet takes over the screen.
         let middle = heights.count > 2 ? Double(heights.count - 2) / Double(heights.count - 1) : 0
-        let rising = pull(clamped, from: middle, to: 1)
-        let gap = margin * (1 - 0.35 * pull(clamped, from: 0, to: max(middle, 0.01))) * (1 - rising)
+        let rising = normalized(clamped, from: middle, to: 1)
+        let radius = style.radius
+        let gap = style.margin * (1 - 0.35 * normalized(clamped, from: 0, to: max(middle, 0.01))) * (1 - rising)
         let width = size.width - gap * 2
         let top = size.height - height - gap
         let shape = UnevenRoundedRectangle(
@@ -113,23 +118,26 @@ public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: Vie
         return ZStack(alignment: .topLeading) {
             behind
                 .frame(width: size.width, height: size.height)
-                .overlay { Color.black.opacity(0.22 * rising).allowsHitTesting(false) }
+                .overlay { Rectangle().fill(style.veil).opacity(rising).allowsHitTesting(false) }
             accessory
                 .frame(width: size.width, height: max(heights[0], size.height - 60), alignment: .bottom)
                 .offset(y: top - max(heights[0], size.height - 60))
-                .opacity(1 - pull(rising, from: 0, to: 0.35))
+                .opacity(1 - normalized(rising, from: 0, to: 0.35))
                 .allowsHitTesting(rising < 0.2)
             sheet
-                .overlay(alignment: .top) { grabber }
+                .overlay(alignment: .top) {
+                    SheetHandle(style: style.handle, index: index, count: stops.count) { stop = stops[$0] }
+                }
                 // Laid out once at its largest size, then only scaled and uncovered.
                 .frame(width: size.width, height: tallest, alignment: .top)
                 .scaleEffect(width / size.width, anchor: .topLeading)
                 .frame(width: width, height: height, alignment: .topLeading)
-                .background(Color(uiColor: .systemBackground).opacity(rising))
-                .background(.regularMaterial)
+                .background { Rectangle().fill(style.raisedBackground).opacity(rising) }
+                .background { Rectangle().fill(style.background) }
                 .clipShape(shape)
+                .overlay { shape.strokeBorder(style.borderColor, lineWidth: style.borderWidth).allowsHitTesting(false) }
                 .contentShape(shape)
-                .background(shape.fill(.black.opacity(0.001)).shadow(color: .black.opacity(0.18), radius: 16, y: 4))
+                .background(shape.fill(.black.opacity(0.001)).shadow(style.shadow))
                 // Not a drawing-only effect: the sheet rests here, so touches must move along.
                 .offset(x: gap, y: top)
         }
@@ -147,20 +155,6 @@ public struct KiteFloatingSheet<Behind: View, Accessory: View, Sheet: View>: Vie
                 if stop != landing { stop = landing }
             }
         ))
-    }
-
-    private var grabber: some View {
-        Capsule().fill(.primary.opacity(0.25))
-            .frame(width: 38, height: 5)
-            .padding(.top, 6)
-            .frame(width: 80, height: 16, alignment: .top)
-            .accessibilityElement()
-            .accessibilityLabel("Sheet height")
-            .accessibilityValue("\(index + 1) of \(stops.count)")
-            .accessibilityAdjustableAction { direction in
-                let next = index + (direction == .increment ? 1 : -1)
-                if stops.indices.contains(next) { stop = stops[next] }
-            }
     }
 }
 #endif

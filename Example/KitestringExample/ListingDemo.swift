@@ -17,7 +17,7 @@ struct ListingDemo: View {
                 Photo(home.photo)
                     .frame(height: 440)
                     .background(alignment: .top) { Color(red: 0.73, green: 0.71, blue: 0.70).frame(height: 600).offset(y: -599) }
-                    .added(on) { $0.kiteFollows(.fade.with(\.offsetY, 150), timing: KiteTiming(), reversed: true) }
+                    .added(on) { $0.hideWithProgress(.fade.with(\.offsetY, 150), timing: KiteTiming()) }
                 facts
                     .padding(.horizontal, 20)
                     .padding(.vertical, 28)
@@ -35,16 +35,16 @@ struct ListingDemo: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .background(.bar)
-                .added(on) { $0.kiteFollows(.rise.with(\.offsetY, 90), timing: KiteTiming(from: 0.55, to: 0.9)) }
+                .added(on) { $0.showWithProgress(.rise.with(\.offsetY, 90), timing: KiteTiming(from: 0.55, to: 0.9)) }
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(home.name).font(.headline)
-                    .added(on) { $0.kiteFollows(.rise, timing: KiteTiming(from: 0.75)) }
+                    .added(on) { $0.showWithProgress(.rise, timing: KiteTiming(from: 0.75)) }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Save", systemImage: isSaved ? "heart.fill" : "heart") {
-                    withAnimation(on ? .kite(.swoop) : nil) { isSaved.toggle() }
+                    withAnimation(on ? .swoop : nil) { isSaved.toggle() }
                     if on { Haptic.light.play() }
                 }
                 .tint(isSaved ? .vermilion : .ink)
@@ -53,7 +53,7 @@ struct ListingDemo: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .added(on) { $0.kiteScroll(from: 0, to: 330) }
+        .added(on) { $0.scrollProgress(from: 0, to: 330) }
         .confirmationDialog("When suits you?", isPresented: $isAsking, titleVisibility: .visible) {
             Button("This weekend") {}
             Button("Next week") {}
@@ -104,12 +104,12 @@ struct ListingDemo: View {
     }
 
     private static let lines = [
-        ("Scrolling drives the page", ".kiteScroll(from: 0, to: 330)"),
-        ("The title rises into the bar", ".kiteFollows(.rise)"),
-        ("The picture stays behind", ".kiteFollows(.fade.with(\\.offsetY, 150),\n             reversed: true)"),
-        ("The button arrives", ".kiteFollows(.rise)"),
+        ("Scrolling drives the page", ".scrollProgress(from: 0, to: 330)"),
+        ("The title rises into the bar", ".showWithProgress(.rise)"),
+        ("The picture stays behind", ".hideWithProgress(.fade.with(\\.offsetY, 150),\n)"),
+        ("The button arrives", ".showWithProgress(.rise)"),
         ("Digits roll", "RollingNumber(monthly, format: …)"),
-        ("The heart swings", "withAnimation(.kite(.swoop)) { … }"),
+        ("The heart swings", "withAnimation(.swoop) { … }"),
     ]
 }
 

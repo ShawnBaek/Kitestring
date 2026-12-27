@@ -9,12 +9,12 @@ extension UIScrollView {
     ///     override func collectionView(
     ///         _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath
     ///     ) {
-    ///         collectionView.kite(cell, at: indexPath)
+    ///         collectionView.show(cell, at: indexPath)
     ///     }
     ///
     /// The same for `UITableView`. Moves the cell's `contentView`, because the list itself
     /// controls the cell. Cells that fly past in a fast scroll are simply there.
-    public func kite(_ cell: UIView, at indexPath: IndexPath, appear: Kite = .rise, gap: Double = 0.04) {
+    public func show(_ cell: UIView, at indexPath: IndexPath, _ appear: Kite = .rise, gap: Double = 0.04) {
         let content = (cell as? UICollectionViewCell)?.contentView ?? (cell as? UITableViewCell)?.contentView ?? cell
         let arrivals = objc_getAssociatedObject(self, &CellArrivals.key) as? CellArrivals ?? CellArrivals()
         objc_setAssociatedObject(self, &CellArrivals.key, arrivals, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
@@ -22,12 +22,12 @@ extension UIScrollView {
         content.kiteSettle()
         if let turn = arrivals.turn(for: indexPath, at: CACurrentMediaTime(), offset: contentOffset) {
             content.isHidden = true
-            content.kite(appear: appear, after: Double(turn) * gap)
+            content.show(appear, after: Double(turn) * gap)
         }
     }
 
     /// Lets every cell arrive again, such as after loading other content.
-    public func kiteReset() {
+    public func resetShownCells() {
         objc_setAssociatedObject(self, &CellArrivals.key, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 }
@@ -61,7 +61,7 @@ extension UICollectionViewCell {
     /// Lets the cell give a little under the finger. Call it once, when the cell is made.
     ///
     /// The system still decides what counts as a press, so scrolling does not set it off.
-    public func kitePress(scale: Double = 0.96, haptic: Haptic? = nil) {
+    public func shrinkOnPress(scale: Double = 0.96, haptic: Haptic? = nil) {
         let observation = observe(\.isHighlighted, options: [.new, .old]) { [weak self] _, change in
             MainActor.assumeIsolated {
                 guard let isPressed = change.newValue, isPressed != change.oldValue else { return }
@@ -77,7 +77,7 @@ extension UIControl {
     /// Lets a button give a little under the finger. Call it once.
     ///
     /// Changes `transform`, so do not use it on a control that also uses `kite`.
-    public func kitePress(scale: Double = 0.96, haptic: Haptic? = nil) {
+    public func shrinkOnPress(scale: Double = 0.96, haptic: Haptic? = nil) {
         addAction(UIAction(identifier: .init("kitestring.down")) { [weak self] _ in
             haptic?.play()
             self?.press(true, scale)
@@ -94,7 +94,7 @@ extension UIView {
     fileprivate func press(_ isPressed: Bool, _ scale: Double) {
         let transform = isPressed && !UIAccessibility.isReduceMotionEnabled
             ? CGAffineTransform(scaleX: scale, y: scale) : .identity
-        UIView.kite(isPressed ? .breeze : .gust) { self.transform = transform }
+        UIView.animate(pace: isPressed ? .breeze : .gust) { self.transform = transform }
     }
 }
 #endif

@@ -3,11 +3,11 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// Turns the scroll position of this `ScrollView` or `List` into progress for `kiteFollows`.
+    /// Turns the scroll position of this `ScrollView` or `List` into progress for `showWithProgress`.
     ///
     ///     List { … }
-    ///         .toolbar { ToolbarItem(placement: .principal) { Text(title).kiteFollows(.rise) } }
-    ///         .kiteScroll(from: 0, to: 200)
+    ///         .toolbar { ToolbarItem(placement: .principal) { Text(title).showWithProgress(.rise) } }
+    ///         .scrollProgress(from: 0, to: 200)
     ///
     /// Put it after the modifiers whose content should follow. Only views that follow are
     /// updated while scrolling, not the whole screen.
@@ -15,7 +15,7 @@ extension View {
     /// - Parameters:
     ///   - start: Scrolled distance in points where progress is 0. The top is 0.
     ///   - end: Scrolled distance where progress is 1.
-    public func kiteScroll(from start: CGFloat = 0, to end: CGFloat) -> some View {
+    public func scrollProgress(from start: CGFloat = 0, to end: CGFloat) -> some View {
         modifier(ScrollProgress(start: start, end: end))
     }
 }
@@ -33,7 +33,7 @@ private struct ScrollProgress: ViewModifier {
         if #available(iOS 18, *) {
             // Only calls back when progress changes, so nothing happens outside the range.
             content.onScrollGeometryChange(for: Double.self) {
-                Double(pull($0.contentOffset.y + $0.contentInsets.top, from: start, to: end))
+                Double(normalized($0.contentOffset.y + $0.contentInsets.top, from: start, to: end))
             } action: { _, next in
                 progress = next
             }
@@ -73,7 +73,7 @@ struct ScrollFinder: UIViewRepresentable {
         private func attach() {
             guard let settings, window != nil else { return }
             if found?.window == nil { found = scrollView() }
-            found?.kiteScroll(from: settings.start, to: settings.end, onChange: settings.onChange)
+            found?.onScrollProgress(from: settings.start, to: settings.end, onChange: settings.onChange)
         }
 
         private func scrollView() -> UIScrollView? {
@@ -99,17 +99,17 @@ extension UIScrollView {
     /// Reports how far the user has scrolled between two points, from 0 to 1.
     /// Works beside your own delegate, and only calls back when the value changes.
     ///
-    ///     tableView.kiteScroll(from: 0, to: 200) { [weak self] progress in
+    ///     tableView.onScrollProgress(from: 0, to: 200) { [weak self] progress in
     ///         self?.header.alpha = 1 - progress
     ///     }
     ///
     /// Calling it again replaces the previous one.
-    public func kiteScroll(from start: CGFloat = 0, to end: CGFloat, onChange: @escaping (Double) -> Void) {
+    public func onScrollProgress(from start: CGFloat = 0, to end: CGFloat, onChange: @escaping (Double) -> Void) {
         var last: Double?
         let watcher = observe(\.contentOffset, options: [.initial, .new]) { scroll, _ in
             // UIKit scrolls on the main thread only.
             MainActor.assumeIsolated {
-                let next = Double(pull(scroll.contentOffset.y + scroll.adjustedContentInset.top, from: start, to: end))
+                let next = Double(normalized(scroll.contentOffset.y + scroll.adjustedContentInset.top, from: start, to: end))
                 guard next != last else { return }
                 last = next
                 onChange(next)

@@ -22,7 +22,7 @@ struct PinsDemo: View {
         }
         .scrollIndicators(.hidden)
         .background(Color.white.ignoresSafeArea())
-        .kiteZoom(item: $selected, preparing: Rehearsal.isCold ? nil : Pin.all.first, backdrop: .cleared, haptics: true) { pin in
+        .zoomCover(item: $selected, preparing: Rehearsal.isCold ? nil : Pin.all.first, backdrop: .cleared, haptics: true) { pin in
             PinPage(pin: pin) { selected = nil }.background(ProgressProbe())
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -36,7 +36,7 @@ struct PinsDemo: View {
         VStack(spacing: 10) {
             ForEach(pins) { pin in
                 Button { selected = pin } label: {
-                    Photo(pin.photo).aspectRatio(pin.ratio, contentMode: .fit).kiteSource(pin.id, radius: 18)
+                    Photo(pin.photo).aspectRatio(pin.ratio, contentMode: .fit).zoomSource(pin.id, radius: 18)
                 }
                 .buttonStyle(SoftPress())
                 .accessibilityLabel(pin.title)
@@ -66,7 +66,7 @@ private struct PinPage: View {
                             .font(.headline).frame(height: 48)
                         }
                         Spacer()
-                        Button { withAnimation(.kite(.breeze)) { isSaved.toggle() }; Haptic.success.play() } label: {
+                        Button { withAnimation(.breeze) { isSaved.toggle() }; Haptic.success.play() } label: {
                             Text(isSaved ? "Saved" : "Save").font(.headline)
                                 .foregroundStyle(.white).padding(.horizontal, 24).frame(height: 48)
                                 .background(isSaved ? Color.ink : .vermilion, in: Capsule())
@@ -84,7 +84,7 @@ private struct PinPage: View {
                     }
                 }
                 .padding(20)
-                .kiteFollows(.rise, timing: KiteTiming(from: 0.5))
+                .showWithProgress(.rise, timing: KiteTiming(from: 0.5))
             }
         }
         .scrollIndicators(.hidden)
@@ -97,7 +97,7 @@ private struct PinPage: View {
                     .foregroundStyle(Color.ink).frame(width: 44, height: 44).background(.white, in: Circle())
             }
             .accessibilityLabel("Close")
-            .kiteFollows(.fade, timing: KiteTiming(from: 0.6))
+            .showWithProgress(.fade, timing: KiteTiming(from: 0.6))
             .padding(.trailing, 16)
             .padding(.top, 6)
         }

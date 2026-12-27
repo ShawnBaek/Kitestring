@@ -20,15 +20,15 @@ final class KiteFlight {
         picture.isAccessibilityElement = false
     }
 
-    /// One flight for every picture on the page whose `kiteID` is also on the screen below it.
+    /// One flight for every picture on the page whose `matchedID` is also on the screen below it.
     static func pairs(from screen: UIView, to page: UIView) -> [KiteFlight] {
         let targets = page.kitePictures
         guard !targets.isEmpty, !UIAccessibility.isReduceMotionEnabled else { return [] }
         let sources = Dictionary(
-            screen.kitePictures.filter { $0.window != nil && !$0.isHidden && !$0.bounds.isEmpty }.map { ($0.kiteID, $0) },
+            screen.kitePictures.filter { $0.window != nil && !$0.isHidden && !$0.bounds.isEmpty }.map { ($0.matchedID, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        return targets.compactMap { target in sources[target.kiteID].map { KiteFlight(from: $0, to: target) } }
+        return targets.compactMap { target in sources[target.matchedID].map { KiteFlight(from: $0, to: target) } }
     }
 
     /// 0 is at the source, 1 at the target.
@@ -78,7 +78,7 @@ struct KiteLead {
             return CGVector(dx: card.dx + error.dx * left, dy: card.dy + error.dy * left)
         }
         // On the last bit it joins the card, which may still swing a little.
-        let join = pull(progress, from: 0.96, to: 1)
+        let join = normalized(progress, from: 0.96, to: 1)
         return CGVector(dx: mix(aim.dx, card.dx, join), dy: mix(aim.dy, card.dy, join))
     }
 
@@ -98,7 +98,7 @@ struct KiteLead {
 
 private extension UIView {
     var kitePictures: [UIImageView] {
-        ((self as? UIImageView).map { $0.kiteID == nil ? [] : [$0] } ?? []) + subviews.flatMap(\.kitePictures)
+        ((self as? UIImageView).map { $0.matchedID == nil ? [] : [$0] } ?? []) + subviews.flatMap(\.kitePictures)
     }
 }
 #endif

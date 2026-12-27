@@ -1,12 +1,12 @@
 /// Turns a raw value (scroll offset, drag distance, ...) into progress between 0 and 1.
 ///
-///     let p = pull(scrollY, from: 0, to: 120)
+///     let p = normalized(scrollY, from: 0, to: 120)
 ///     header.alpha = 1 - p
 ///
 /// `from` may be larger than `to`, so values that shrink work as well.
 /// The result always stays within 0...1. If `from` equals `to`, it is 0 before
 /// that point and 1 from it onwards.
-public func pull<Value: BinaryFloatingPoint>(
+public func normalized<Value: BinaryFloatingPoint>(
     _ value: Value,
     from start: Value,
     to end: Value,

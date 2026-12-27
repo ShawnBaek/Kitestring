@@ -23,6 +23,7 @@ struct HomeView: View {
                     Section("KitestringUI, ready-made") {
                         row("Nearby", "A search bar grows into a page", .search) { NearbyDemo() }
                         row("Island", "A sheet makes room for the map", .sheet) { MapDemo() }
+                        row("Places", "These sheets and a drawer in UIKit", .sheet) { PlacesDemo() }
                         row("Clubs", "A side menu, row by row", .drawer) { DrawerDemo() }
                         row("Player", "A mini player opens into the full one", .morph) { PlayerDemo() }
                         row("Chat", "Someone is typing", .typing) { ChatDemo() }
@@ -74,12 +75,12 @@ private struct PullTheString: View {
                             .onChanged { value in
                                 let from = start ?? progress
                                 start = from
-                                progress = pull(from + value.translation.width / width, from: 0, to: 1)
+                                progress = normalized(from + value.translation.width / width, from: 0, to: 1)
                             }
                             .onEnded { _ in
                                 start = nil
                                 Haptic.soft.play()
-                                withAnimation(.kite(.swoop)) { progress = 1 }
+                                withAnimation(.swoop) { progress = 1 }
                             }
                     )
             }

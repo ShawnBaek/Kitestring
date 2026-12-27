@@ -3,6 +3,14 @@
   <img src="docs/readme-design/cover.png" width="936" alt="Kitestring. As progress goes from 0 to 1, a card on a fingertip's string becomes a kite.">
 </picture>
 
+> ### From a talk to a library
+>
+> Kitestring is made by **[Shawn Baek](https://github.com/ShawnBaek)**, an iOS engineer and former UX engineer.
+> It began as a talk at **Let'Swift 2019** in Seoul, **Behind Scene of Delightful Experience**,
+> about the craft behind motion like this. Much of the library is that talk, [turned into code](#from-the-talk-to-the-library).
+>
+> **[▶ Watch the talk](https://youtu.be/okWX5Ub-lUc)** &nbsp;·&nbsp; **[See the slides](https://www.slideshare.net/ssuserfc47fa/behind-scene-of-delightful-experience-letswift-2019)** &nbsp;·&nbsp; in Korean
+
 <p align="center"><b>Your finger holds the string. Your views fly.</b></p>
 
 <p align="center">
@@ -19,7 +27,7 @@ Stop, and it stops. Drag back, and it goes back. Let go, and it finishes at the 
 Position, size, corner radius, colour and opacity all use the same progress.
 
 ```swift
-let progress = pull(scrollY, from: 0, to: 120)      // 0 pt is 0, 60 pt is 0.5, 120 pt is 1
+let progress = normalized(scrollY, from: 0, to: 120)   // 0 pt is 0, 60 pt is 0.5, 120 pt is 1
 ```
 
 ## Two libraries, one package
@@ -29,8 +37,9 @@ let progress = pull(scrollY, from: 0, to: 120)      // 0 pt is 0, 60 pt is 0.5, 
 | For | Screens you already have | Parts you do not want to build |
 | You write | Your own views, as always, and add a line | The content that goes inside |
 | You get | Motion, dragging and haptics | The finished component, with its motion |
-| Such as | `.kite`, `.kiteZoom`, `.kiteAlert`, `present(_:kite:)`, cells of a `UITableView` | `KiteDrawer`, `KiteFloatingSheet`, `KiteMorph`, `TypingDots`, `RollingNumber` |
-| Works in | SwiftUI and UIKit | SwiftUI. `KiteMorphView` and `KiteHostView` for UIKit |
+| Such as | `.show(when:)`, `.zoomCover`, `.customAlert`, `present(_:kite:)`, cells of a `UITableView` | `KiteDrawer`, `KiteFloatingSheet`, `KiteMorph`, `TypingDots`, `RollingNumber` |
+| Works in | SwiftUI and UIKit | SwiftUI and UIKit, with the same styles |
+| You can change | Every number of a motion | Every color, material, corner, size, shadow and motion |
 | If you take it out | Your screen is what it was, without the motion | You replace the component |
 
 **KitestringUI is built on Kitestring.** Its components use the same progress from 0 to 1, the same
@@ -42,7 +51,7 @@ It brings Kitestring along, so you never need to add both.
 ## Install
 
 1. In Xcode, choose **File > Add Package Dependencies…**
-2. Paste `https://github.com/ShawnBaek/Kitestring` and set the rule to **Branch**, `main`.
+2. Paste `https://github.com/ShawnBaek/Kitestring` and set the rule to **Up to Next Major Version**, `0.0.1`.
 3. Add **one** of the two libraries to your app, and import it:
 
 ```swift
@@ -55,7 +64,7 @@ import KitestringUI      // or: the components, with everything in Kitestring
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ShawnBaek/Kitestring", branch: "main"),
+    .package(url: "https://github.com/ShawnBaek/Kitestring", from: "0.0.1"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -68,20 +77,23 @@ targets: [
 
 ## Your first line
 
+Something is hidden, and a button brings it on the screen. Without Kitestring it is suddenly there.
+With it, it floats up into place, and leaves the same way.
+
 **SwiftUI**
 
 ```swift
 import Kitestring
 
 struct ContentView: View {
-    @State private var isShown = false
+    @State private var isOpen = false
 
     var body: some View {
         VStack {
-            Button("Tap me") { isShown.toggle() }
+            Button("Where is my order?") { isOpen.toggle() }
 
-            Text("Hello!")
-                .kite(isShown: isShown)      // this line
+            Text("It arrives today at 14:20")
+                .show(when: isOpen, .rise)       // rises in when isOpen is true, leaves when it is false
         }
     }
 }
@@ -92,9 +104,16 @@ struct ContentView: View {
 ```swift
 import Kitestring
 
-label.kite()                   // show
-label.kite(isShown: false)     // hide
+@objc func orderButtonTapped() {
+    messageLabel.show(.rise)                     // instead of messageLabel.isHidden = false
+}
+
+@objc func closeButtonTapped() {
+    messageLabel.hide()                          // instead of messageLabel.isHidden = true
+}
 ```
+
+`show` and `hide` say what happens, and `.rise` says how. There are [more motions](#presets-and-paces) to choose from.
 
 ## Four things to try
 
@@ -140,7 +159,7 @@ Any view, with the exact motion of Apple's alert.
 
 ```swift
 Trip()
-    .kiteAlert(isPresented: $isAsking) {
+    .customAlert(isPresented: $isAsking) {
         CancelAlert()
     }
 ```
@@ -159,13 +178,13 @@ Over the first 330 points, the title and the button arrive with the finger.
 ScrollView { … }
     .toolbar {
         ToolbarItem(placement: .principal) {
-            Text("Tower Nine").kiteFollows(.rise)
+            Text("Tower Nine").showWithProgress(.rise)
         }
     }
     .safeAreaInset(edge: .bottom) {
-        BookButton().kiteFollows(.rise)
+        BookButton().showWithProgress(.rise)
     }
-    .kiteScroll(from: 0, to: 330)
+    .scrollProgress(from: 0, to: 330)
 ```
 
 </td>
@@ -182,11 +201,11 @@ Mark the card, and say which page it opens. Pull the page down to close it.
 ScrollView {
     ForEach(stays) { stay in
         StayCard(stay)
-            .kiteSource(stay.id)
+            .zoomSource(stay.id)
             .onTapGesture { selected = stay }
     }
 }
-.kiteZoom(item: $selected) { stay in
+.zoomCover(item: $selected) { stay in
     StayPage(stay)
 }
 ```
@@ -203,11 +222,11 @@ The same as opening a card. The rest of the grid clears away.
 
 ```swift
 Photo(pin.photo)
-    .kiteSource(pin.id, radius: 18)
+    .zoomSource(pin.id, radius: 18)
     .onTapGesture { selected = pin }
 
 // on the view that fills the screen
-.kiteZoom(item: $selected, backdrop: .cleared) { pin in
+.zoomCover(item: $selected, backdrop: .cleared) { pin in
     PinPage(pin)
 }
 ```
@@ -224,7 +243,7 @@ A message that can be pushed away, and light over what is still loading.
 
 ```swift
 Message()
-    .kite(isShown: $hasOrdered, drag: .up)
+    .show(when: $hasOrdered, .rise, drag: .up)
 
 Suggestions()
     .shimmer(isLoading)
@@ -247,17 +266,17 @@ override func viewDidLoad() {
     super.viewDidLoad()
 
     // 1. The header fades with the finger. Your delegate stays yours.
-    tableView.kiteScroll(from: 0, to: 150) { [weak self] progress in
+    tableView.onScrollProgress(from: 0, to: 150) { [weak self] progress in
         self?.header.alpha = 1 - progress
     }
 }
 
 override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-    tableView.kite(cell, at: indexPath)                      // 2. rows arrive one after the other
+    tableView.show(cell, at: indexPath)                      // 2. rows arrive one after the other
 }
 
 override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-    present(DetailPage(), kiteFrom: tableView.cellForRow(at: indexPath))   // 3. the page grows out of its row
+    present(DetailPage(), growingFrom: tableView.cellForRow(at: indexPath))   // 3. the page grows out of its row
 }
 ```
 
@@ -277,7 +296,7 @@ func collectionView(
 ) {
     present(
         PhotoPage(),
-        kiteFrom: view.cellForItem(at: indexPath)
+        growingFrom: view.cellForItem(at: indexPath)
     )
 }
 ```
@@ -290,7 +309,7 @@ func collectionView(
     willDisplay cell: UICollectionViewCell,
     forItemAt indexPath: IndexPath
 ) {
-    view.kite(cell, at: indexPath)
+    view.show(cell, at: indexPath)
 }
 ```
 
@@ -298,8 +317,8 @@ func collectionView(
 </tr>
 </table>
 
-A cell can also give under the finger: call `cell.kitePress()` once, when the cell is made.
-With a navigation controller, use `pushViewController(page, kiteFrom: cell)`.
+A cell can also give under the finger: call `cell.shrinkOnPress()` once, when the cell is made.
+With a navigation controller, use `pushViewController(page, growingFrom: cell)`.
 
 #### Any view controller
 
@@ -322,8 +341,8 @@ present(
 Let the tapped picture fly into the card:
 
 ```swift
-cell.picture.kiteID = parcel.id
-card.picture.kiteID = parcel.id
+cell.picture.matchedID = parcel.id
+card.picture.matchedID = parcel.id
 ```
 
 Leave out `at: .bottom`, and it floats in the middle.
@@ -351,12 +370,12 @@ myAlert.dismiss(animated: true)
 #### Any view, button or sheet
 
 ```swift
-card.kite(drag: .down)                                       // show it, and let it be dragged away
-[titleLabel, textLabel, button].kite()                       // one after the other, in viewWillAppear
-button.kitePress()                                           // gives under the finger
-UIView.kite(.breeze) { button.alpha = 1 }                    // instead of UIView.animate
+card.show(.rise, drag: .down)                                // show it, and let it be dragged away
+[titleLabel, textLabel, button].show(.rise)                  // one after the other, in viewWillAppear
+button.shrinkOnPress()                                       // gives under the finger
+UIView.animate(pace: .breeze) { button.alpha = 1 }           // at one of the paces below
 
-sheetPresentationController?.kiteProgress(from: 0.5, to: 0.9) { progress in
+sheetPresentationController?.onProgress(from: 0.5, to: 0.9) { progress in
     self.picture.alpha = progress                            // follows Apple's own sheet
 }
 ```
@@ -374,7 +393,7 @@ goes inside. Use the system's component first when it does what you need:
 |---|---|
 | `KiteFloatingSheet`, `KiteSheet` | A sheet with `presentationDetents` is enough, and nothing has to follow it on the way |
 | `KiteDrawer` | A `TabView` or `NavigationSplitView` fits the app |
-| `KiteMorph` | The view opens a new page. Then `kiteZoom` is simpler |
+| `KiteMorph` | The view opens a new page. Then `zoomCover` is simpler |
 | `RollingNumber` | You only need `.contentTransition(.numericText())` |
 | `TypingDots`, `TypewriterText` | The system has none |
 
@@ -414,7 +433,7 @@ What the map needs appears as the sheet goes down.
 ```swift
 KiteSheet(isRaised: $isRaised, top: 96, peek: 84) {
     MapView()
-    SearchField().kiteFollows(reversed: true)
+    SearchField().hideWithProgress()
 } sheet: {
     Today()
 }
@@ -434,7 +453,7 @@ The page slides aside with the finger. The rows arrive one by one.
 KiteDrawer(isOpen: $isOpen) {
     ForEach(0..<clubs.count, id: \.self) { i in
         ClubRow(clubs[i])
-            .kiteFollows(.fade, timing: .step(i))
+            .showWithProgress(.fade, timing: .step(i))
     }
 } page: {
     Feed()
@@ -454,14 +473,14 @@ Give the same name to the same thing on both sides.
 ```swift
 KiteMorph(isOpen: $isOpen) {
     HStack {
-        Cover().frame(width: 46, height: 46).kiteID("cover")
-        Text("Loose Thread").kiteID("title")
+        Cover().frame(width: 46, height: 46).matchedID("cover")
+        Text("Loose Thread").matchedID("title")
     }
     .onTapGesture { isOpen = true }
 } to: {
     VStack {
-        Cover().frame(width: 300, height: 300).kiteID("cover")
-        Text("Loose Thread").font(.largeTitle).kiteID("title")
+        Cover().frame(width: 300, height: 300).matchedID("cover")
+        Text("Loose Thread").font(.largeTitle).matchedID("title")
     }
     .onTapGesture { isOpen = false }
 }
@@ -470,18 +489,26 @@ KiteMorph(isOpen: $isOpen) {
 </td>
 </tr>
 <tr>
-<td width="250" valign="top"><img src="docs/chat.webp" width="230" alt="A message is sent, dots show that someone is typing, and the reply is written letter by letter"></td>
+<td width="250" valign="top"><img src="docs/chat.webp" width="230" alt="A message is sent, dots show that someone is typing, and their bubble grows into the reply"></td>
 <td valign="top">
 
 ### A chat
 
-Dots while someone is typing, then the reply letter by letter.
+One bubble from the dots to the last word: it grows into the reply.
 
 ```swift
-TypingDots()
-    .kite(isShown: isTyping)
+ZStack(alignment: .topLeading) {
+    if let reply {
+        TypewriterText(reply)
+    } else {
+        TypingDots()
+    }
+}
+.padding()
+.background(.white)
+.clipShape(.rect(cornerRadius: 22))
 
-TypewriterText(reply)
+withAnimation(.steady) { reply = answer }
 ```
 
 </td>
@@ -504,24 +531,103 @@ RollingNumber(
 </tr>
 </table>
 
-In UIKit, `KiteMorphView(from: mini, to: full)` turns one view into another, and
-`KiteHostView(TypingDots())` holds the small ones. The sheets and the drawer are SwiftUI only.
+### The same in UIKit
+
+<table>
+<tr>
+<td width="250" valign="top"><img src="docs/places.webp" width="230" alt="A sheet over a map stops at three heights, then a side menu changes it to a dark style"></td>
+<td valign="top">
+
+Every component has a UIKit version. It takes your view controllers and has the same styles.
+Here a `UITableViewController` is in the sheet, an `MKMapView` behind it, and a side menu around both.
+
+```swift
+KiteDrawerController(
+    menu: LooksViewController(),
+    page: KiteFloatingSheetController(
+        behind: MapViewController(),
+        sheet: PlacesViewController()
+    )
+)
+```
+
+</td>
+</tr>
+</table>
+
+| SwiftUI | UIKit |
+|---|---|
+| `KiteDrawer` | `KiteDrawerController(menu:page:)` |
+| `KiteSheet` | `KiteSheetController(behind:sheet:)` |
+| `KiteFloatingSheet` | `KiteFloatingSheetController(behind:sheet:)` |
+| `KiteMorph` | `KiteMorphView(from:to:)` |
+| `RollingNumber`, `TypingDots`, `TypewriterText` | `KiteHostView(RollingNumber(10))` |
+
+```swift
+// A drawer over a map
+let screen = KiteFloatingSheetController(
+    behind: MapViewController(), sheet: PlacesViewController(),
+    stops: [.height(76), .fraction(0.45), .full]
+)
+screen.onProgress = { p in locationButton.alpha = 1 - p }    // on every frame, from 0 to 1
+
+// A side menu
+window.rootViewController = KiteDrawerController(menu: MenuViewController(), page: screen)
+```
+
+From any view controller inside, reach them as you reach a `navigationController`:
+
+```swift
+kiteFloatingSheet?.stop = .full
+kiteDrawer?.isOpen = true
+kiteDrawer?.page = SettingsViewController()                  // show another page
+```
+
+### Make it yours
+
+Each component comes with a look, and every part of it can be changed. The content is always your own
+view. The rest is in a style: start from `.standard`, and change what you like. A background can be
+a color, a gradient or a material.
+
+```swift
+// SwiftUI
+KiteFloatingSheet(
+    stop: $stop,
+    style: .standard
+        .with(\.margin, 0)
+        .with(\.radius, 18)
+        .with(\.background, .ultraThinMaterial)
+        .with(\.raisedBackground, Color.black)
+        .with(\.handle, KiteHandle(.red, size: CGSize(width: 56, height: 4))),
+    motion: .rise.pace(.gust)
+) { MapView() } sheet: { Places() }
+
+// UIKit, also while it is on the screen
+screen.style = .standard.with(\.radius, 18).with(\.background, .ultraThinMaterial)
+screen.motion = .rise.pace(.gust)
+screen.haptics = true
+```
+
+| Style | What it holds |
+|---|---|
+| `KiteDrawerStyle` | `edge`, `width`, `radius`, `pageScale`, `menuShift`, `background`, `pageBackground`, `veil`, `shadow`, `closesOnTap` |
+| `KiteSheetStyle` | `radius`, `background`, `borderColor`, `borderWidth`, `shadow`, `veil`, `handle` |
+| `KiteFloatingSheetStyle` | `margin`, `radius`, `background`, `raisedBackground`, `borderColor`, `borderWidth`, `shadow`, `veil`, `handle` |
+| `TypingDots.Style` | `count`, `size`, `spacing`, `color`, `shape`, `height`, `restingOpacity`, `period`, `delay`, `label` |
+| `TypewriterText.Style` | `color`, `charactersPerSecond`, `softness`, `delay` |
+
+To draw your own handle, set `.with(\.handle, .hidden)` and put it in the sheet's content.
+`KiteMorph` has no look of its own: both sides are your views.
 
 ## Presets and paces
 
-```swift
-// SwiftUI: no `if`, no `withAnimation`
-CardView().kite(isShown: isShown)
-
-// UIKit
-card.kite()
-card.kite(isShown: false)
-```
-
-Pick a different feel when you want one:
+A preset is how something moves. Use it wherever something comes or goes:
 
 ```swift
-CardView().kite(isShown: isShown, appear: .unfurl, dismiss: .fade)
+CardView().show(when: isOpen, .unfurl, hide: .fade)          // SwiftUI: no `if`, no `withAnimation`
+
+card.show(.unfurl)                                           // UIKit
+card.hide(.fade)
 ```
 
 | Preset | Motion |
@@ -544,10 +650,10 @@ Combine any preset with a pace:
 | `.swoop` | Swings past and back | 0.5 s, 0.35 |
 
 ```swift
-CardView().kite(isShown: isShown, appear: .rise.pace(.gust))
+CardView().show(when: isOpen, .rise.pace(.gust))
 
-withAnimation(.kite(.breeze)) { isOn.toggle() }          // any SwiftUI change
-UIView.kite(.breeze) { button.alpha = 1 }                // any UIKit change
+withAnimation(.breeze) { isOn.toggle() }                 // any SwiftUI change
+UIView.animate(pace: .breeze) { button.alpha = 1 }       // any UIKit change
 
 extension Kite {                                         // or your own preset
     static let drop = Kite.rise.with(\.offsetY, -60).pace(.gust)
@@ -558,27 +664,27 @@ extension Kite {                                         // or your own preset
 
 | Component | Use | Pace | Haptic |
 |---|---|---|---|
-| Button press, toggle, icon | `withAnimation(.kite(.breeze))` | `.breeze` | `.light`, only if it changes something |
-| Toast, banner | `.kite(appear: .rise.pace(.gust), drag: .up)`; from above with `offsetY: -60` | `.gust` in, `.steady` out | `.success`, `.warning` or `.error` |
-| Alert, small dialog | `.kiteAlert(isPresented:)`, `presentAlert(alert)` in UIKit | `.alert` | None |
+| Button press, toggle, icon | `withAnimation(.breeze)` | `.breeze` | `.light`, only if it changes something |
+| Toast, banner | `.show(when:, .rise.pace(.gust), drag: .up)`; from above with `offsetY: -60` | `.gust` in, `.steady` out | `.success`, `.warning` or `.error` |
+| Alert, small dialog | `.customAlert(isPresented:)`, `presentAlert(alert)` in UIKit | `.alert` | None |
 | Card or popup in UIKit | `present(card, kite: .rise, at: .bottom, drag: .down)` | `.steady` | `.soft` on arrival |
-| Page out of a cell, UIKit | `present(page, kiteFrom: cell)` | Apple's zoom | `.soft` on arrival, `.light` when dragged back |
-| Cells of a list, UIKit | `collectionView.kite(cell, at: indexPath)` | `.steady` | None |
-| Press on a cell or button, UIKit | `cell.kitePress()` | `.breeze`, `.gust` back | None |
-| Menu, tooltip | `.kite(appear: .fade)` | `.breeze` | None |
-| Bottom card, receipt | `.kite(appear: .rise, drag: .down)` | `.steady` | `.soft` on arrival |
-| Card or photo to its page | `kiteZoom` | `.steady` | `.soft` |
+| Page out of a cell, UIKit | `present(page, growingFrom: cell)` | Apple's zoom | `.soft` on arrival, `.light` when dragged back |
+| Cells of a list, UIKit | `collectionView.show(cell, at: indexPath)` | `.steady` | None |
+| Press on a cell or button, UIKit | `cell.shrinkOnPress()` | `.breeze`, `.gust` back | None |
+| Menu, tooltip | `.show(when:, .fade)` | `.breeze` | None |
+| Bottom card, receipt | `.show(when:, .rise, drag: .down)` | `.steady` | `.soft` on arrival |
+| Card or photo to its page | `zoomCover` | `.steady` | `.soft` |
 | Mini player to full player | `KiteMorph` with `travel` | `.steady` | `.rigid` halfway through a drag |
-| Side menu | `KiteDrawer`, rows with `kiteFollows(timing: .step(i))` | `.steady` | `.rigid` halfway through a drag |
+| Side menu | `KiteDrawer`, rows with `showWithProgress(timing: .step(i))` | `.steady` | `.rigid` halfway through a drag |
 | Sheet over a map | `KiteSheet` | `.steady` | `.rigid` halfway through a drag |
 | Search bar that grows into a page | `KiteFloatingSheet` | `.steady` | `.rigid` each time a drag passes to another stop |
-| Header, title or button that changes on scroll | `kiteScroll` with `kiteFollows` | None, it follows the finger | None |
-| Chat bubble | `.kite(appear: .rise.pace(.gust))` | `.gust` | None |
+| Header, title or button that changes on scroll | `scrollProgress` with `showWithProgress` | None, it follows the finger | None |
+| Chat bubble | `.show(.rise.pace(.gust))` | `.gust` | None |
 | Waiting for a person or an AI reply | `TypingDots`, then `TypewriterText` | Built in | None |
 | Loading content | `.shimmer()` | Built in | None |
 | Price, score, counter | `RollingNumber` | Built in | `.light` if the user changed it |
-| Like, goal reached | `withAnimation(.kite(.swoop))` | `.swoop` | `.success` |
-| Background, colour theme | `withAnimation(.kite(.drift))` | `.drift` | None |
+| Like, goal reached | `withAnimation(.swoop)` | `.swoop` | `.success` |
+| Background, colour theme | `withAnimation(.drift)` | `.drift` | None |
 
 Four rules of thumb:
 
@@ -595,8 +701,8 @@ Open the ones you need.
 <summary><b>Drag to dismiss, and interrupting</b></summary>
 
 ```swift
-CardView().kite(isShown: $isShown, drag: .down, haptics: true)   // SwiftUI
-card.kite(drag: .down, haptics: true)                            // UIKit
+CardView().show(when: $isOpen, .rise, drag: .down, haptics: true)   // SwiftUI
+card.show(.rise, drag: .down, haptics: true)                        // UIKit
 ```
 
 Every motion can be interrupted. Reverse it halfway or catch the view while it moves,
@@ -623,7 +729,7 @@ the system's motion, with the dimming behind it:
 
 ```swift
 // SwiftUI
-Trip().kiteAlert(isPresented: $isAsking) {
+Trip().customAlert(isPresented: $isAsking) {
     MyAlert()                                                // any view, with its own background
 }
 
@@ -660,8 +766,8 @@ Cells arrive once per place, and fast scrolling leaves them alone. On the way ba
 up again, so reuse is not a problem.
 
 `from` and `to` are how much of the screen's height the sheet covers. On iOS 16 and 17,
-`present(_:kiteFrom:)` grows and fades the whole page, without matching the cell's picture,
-and `pushViewController(_:kiteFrom:)` is a normal push.
+`present(_:growingFrom:)` grows and fades the whole page, without matching the cell's picture,
+and `pushViewController(_:growingFrom:)` is a normal push.
 
 </details>
 
@@ -677,16 +783,16 @@ down to close, and returns to the same place.
 ScrollView {
     ForEach(photos) { photo in
         Thumbnail(photo)
-            .kiteSource(photo.id, radius: 18)
+            .zoomSource(photo.id, radius: 18)
             .onTapGesture { selected = photo }
     }
 }
-.kiteZoom(item: $selected, backdrop: .blurred) { photo in   // or .dimmed, .cleared
+.zoomCover(item: $selected, backdrop: .blurred) { photo in   // or .dimmed, .cleared
     PhotoPage(photo)
 }
 ```
 
-Apply `kiteZoom` to the view that fills the screen. Keep the navigation bar as it is while the
+Apply `zoomCover` to the view that fills the screen. Keep the navigation bar as it is while the
 page opens: showing or hiding it changes the safe area, and the content behind jumps. Leave the
 status bar alone too: hiding it as a motion starts can hold the screen for a moment. Scroll views inside the page keep
 working: pulling down only closes the page when they are at the top.
@@ -696,29 +802,29 @@ working: pulling down only closes the page when they are at the top.
 <details>
 <summary><b>KitestringUI: turning one view into another, also in UIKit</b></summary>
 
-Give the same `kiteID` to elements on both sides. Position, size, corner radius, colour
+Give the same `matchedID` to elements on both sides. Position, size, corner radius, colour
 and font change together; elements without a partner fade.
 
 ```swift
 KiteMorph(isOpen: $isOpen, travel: 520) {
     HStack {
-        Image("cover").resizable().kiteID("cover", surface: KiteSurface(radius: 9)).frame(width: 46, height: 46)
-        Text(title).font(.headline).kiteID("title")
+        Image("cover").resizable().matchedID("cover", surface: KiteSurface(radius: 9)).frame(width: 46, height: 46)
+        Text(title).font(.headline).matchedID("title")
     }
-    .kiteBackground("card", KiteSurface(.black, radius: 20))
+    .matchedBackground("card", KiteSurface(.black, radius: 20))
 } to: {
     VStack {
-        Image("cover").resizable().kiteID("cover", surface: KiteSurface(radius: 28)).aspectRatio(1, contentMode: .fit)
-        Text(title).font(.largeTitle).kiteID("title")
+        Image("cover").resizable().matchedID("cover", surface: KiteSurface(radius: 28)).aspectRatio(1, contentMode: .fit)
+        Text(title).font(.largeTitle).matchedID("title")
     }
-    .kiteBackground("card", KiteSurface(.black, radius: 44))
+    .matchedBackground("card", KiteSurface(.black, radius: 44))
 }
 ```
 
 ```swift
 // UIKit
-mini.titleLabel.kiteID = "title"
-full.titleLabel.kiteID = "title"
+mini.titleLabel.matchedID = "title"
+full.titleLabel.matchedID = "title"
 
 let morph = KiteMorphView(from: mini, to: full)
 morph.travel = 520            // follow the finger
@@ -737,7 +843,7 @@ for a normal sheet, keep `.sheet` with `presentationDetents`.
 ```swift
 KiteDrawer(isOpen: $isOpen) {
     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-        MenuRow(item).kiteFollows(.fade, timing: .step(index))   // one by one
+        MenuRow(item).showWithProgress(.fade, timing: .step(index))  // one by one
     }
 } page: {
     Inbox()
@@ -745,7 +851,7 @@ KiteDrawer(isOpen: $isOpen) {
 
 KiteSheet(isRaised: $isRaised, top: 90, peek: 110) {
     MapView()
-    SearchBar().kiteFollows(reversed: true)                      // only while lowered
+    SearchBar().hideWithProgress()                               // only while lowered
 } sheet: {
     Today()
 }
@@ -763,7 +869,7 @@ KiteFloatingSheet(stop: $stop, stops: [.height(76), .fraction(0.45), .full]) {
     MapButtons()                                                 // rides on the sheet
 } sheet: {
     SearchBar()
-    Places().kiteFollows(.fade, timing: KiteTiming(from: 0, to: 0.3))
+    Places().showWithProgress(.fade, timing: KiteTiming(from: 0, to: 0.3))
 }
 ```
 
@@ -781,10 +887,10 @@ TextField("Search", text: $words)
     .onChange(of: isSearching) { isTyping = $0 }
 ```
 
-`kiteFollows` ties any view to the progress of the zoom, drawer or sheet around it.
+`showWithProgress` ties any view to the progress of the zoom, drawer or sheet around it.
 For your own effects, read the same number with `@Environment(\.kiteProgress)`.
 
-`kiteZoom`, `KiteDrawer`, `KiteSheet`, `KiteFloatingSheet` and `kiteFollows` are SwiftUI only for now.
+In UIKit, `KiteDrawerController`, `KiteSheetController` and `KiteFloatingSheetController` report the same number to `onProgress`.
 
 </details>
 
@@ -805,21 +911,21 @@ In UIKit, wrap any of them: `KiteHostView(TypingDots())`.
 <details>
 <summary><b>Following the finger</b></summary>
 
-Put `kiteScroll` on a `ScrollView` or `List`, and `kiteFollows` on what should move with it,
+Put `scrollProgress` on a `ScrollView` or `List`, and `showWithProgress` on what should move with it,
 toolbar items included. Each view can take its own part of the way:
 
 ```swift
 List { … }
     .safeAreaInset(edge: .bottom) {
-        BuyButton().kiteFollows(.rise, timing: KiteTiming(from: 0.6))
+        BuyButton().showWithProgress(.rise, timing: KiteTiming(from: 0.6))
     }
-    .kiteScroll(from: 0, to: 330)
+    .scrollProgress(from: 0, to: 330)
 ```
 
 In UIKit it works beside your own delegate:
 
 ```swift
-tableView.kiteScroll(from: 0, to: 150) { [weak self] progress in
+tableView.onScrollProgress(from: 0, to: 150) { [weak self] progress in
     self?.header.alpha = 1 - progress
 }
 ```
@@ -827,10 +933,10 @@ tableView.kiteScroll(from: 0, to: 150) { [weak self] progress in
 For anything else, give a start and an end, and get progress from 0 to 1:
 
 ```swift
-let p = pull(scrollY, from: 0, to: 120)
+let p = normalized(scrollY, from: 0, to: 120)
 header.alpha = 1 - p
 
-let soft = pull(scrollY, from: 0, to: 120, curve: .easeOut)
+let soft = normalized(scrollY, from: 0, to: 120, curve: .easeOut)
 ```
 
 </details>
@@ -838,15 +944,15 @@ let soft = pull(scrollY, from: 0, to: 120, curve: .easeOut)
 ## Keep it fast
 
 At 120 Hz a frame has 8.3 ms. Kitestring lays content out once and then only moves,
-scales and fades it. `kiteZoom` also builds the page before the picture starts to move,
+scales and fades it. `zoomCover` also builds the page before the picture starts to move,
 so a heavy page does not cost frames during the motion. What you put inside still matters:
 
 | Costs a lot | Lighter choice |
 |---|---|
 | `backdrop: .blurred` over a long or busy screen | `.dimmed` or `.cleared` |
 | Loading data or decoding a photo while the page opens | Show `TypingDots` or a shimmer first, and decode the photo before |
-| Animating `frame`, `padding` or font size on every frame | `.kite`, `kiteID` or `scaleEffect` |
-| Reading `kiteProgress` high up in a page | Read it in the smallest view that needs it, or use `kiteFollows` |
+| Animating `frame`, `padding` or font size on every frame | `show`, `matchedID` or `scaleEffect` |
+| Reading `kiteProgress` high up in a page | Read it in the smallest view that needs it, or use `showWithProgress` |
 | `shimmer()` on every row | One `shimmer()` on their container |
 | Large shadows on many moving views | One shadow on the container |
 
@@ -873,32 +979,27 @@ ProMotion, add this to your app's Info.plist to unlock 120 Hz:
 
 ### From the talk to the library
 
-Kitestring is made by [Shawn Baek](https://github.com/ShawnBaek), an iOS engineer and former UX engineer.
-The craft behind such motion was also the subject of Shawn's talk at Let'Swift 2019 in Seoul:
-**Behind Scene of Delightful Experience** ([slides](https://www.slideshare.net/ssuserfc47fa/behind-scene-of-delightful-experience-letswift-2019), [video](https://youtu.be/okWX5Ub-lUc), in Korean).
-Much of the library is that talk, turned into code:
-
 | In the talk | In Kitestring |
 |---|---|
 | A view appears in 150 to 350 ms | `.steady`, `.breeze`, `.gust` and `.alert` are all in that range |
 | Slow in, slow out | Springs everywhere, so nothing starts or stops with a jerk |
 | An animation can be paused, reversed and continued | Every motion can be caught halfway, and keeps its speed |
-| Progress as one number, from 0 to 1 | `pull`, `kiteScroll`, `kiteFollows`, `kiteProgress` |
-| Secondary action | `[title, detail, button].kite()`: the parts follow the whole |
+| Progress as one number, from 0 to 1 | `normalized`, `scrollProgress`, `showWithProgress`, `kiteProgress` |
+| Secondary action | `[title, detail, button].show(.rise)`: the parts follow the whole |
 | A gradient that moves while content loads | `.shimmer()` |
 
 When Reduce Motion is on, presets become fades and `KiteMorph` cross-fades in place.
-In UIKit, `kite` controls the view's `alpha`, `transform` and `isHidden`.
+In UIKit, `show` and `hide` control the view's `alpha`, `transform` and `isHidden`.
 
 ## Example
 
 Open `Example/KitestringExample.xcodeproj`. Listing, Basket, Trip (SwiftUI), Parcels and Gallery (UIKit)
-are standard screens. The wind button in each lists the lines that were added, and turns them off to compare.
+are standard screens. Places shows the KitestringUI sheets and drawer in UIKit, in different styles. The wind button in each lists the lines that were added, and turns them off to compare.
 
 Launch arguments for measuring:
 
 - `-FrameMeter YES` logs frame times, and every turn that needs more than 8.3 ms.
-- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`, `basket`, `chat`, `split`) opens and closes a screen by itself.
+- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`, `basket`, `chat`, `split`, `places`) opens and closes a screen by itself.
 - `-Pause 0.12` reverses each motion before it ends. `-Slow YES` lets you catch it by hand.
 
 Measure a Release build on a real iPhone. The simulator only runs at 60 Hz.

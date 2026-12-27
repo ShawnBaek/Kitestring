@@ -3,46 +3,55 @@ import ObjectiveC
 import UIKit
 
 extension UIView {
-    /// Shows and hides this view with a motion.
+    /// Shows this view with a motion. Sets `isHidden` to false for you.
     ///
-    ///     card.kite()                 // show
-    ///     card.kite(isShown: false)   // hide, then set isHidden
+    ///     card.show(.rise)                 // floats up into place
+    ///     card.show(.rise, drag: .down)    // and can be dragged away
     ///
-    /// Calling it halfway continues from the current position and speed.
-    /// Controls `alpha`, `transform` and `isHidden`, so leave those alone.
+    /// Calling `show` or `hide` halfway continues from the current position and speed.
+    /// They control `alpha`, `transform` and `isHidden`, so leave those alone.
     ///
     /// - Parameters:
     ///   - delay: Seconds to wait before appearing. Not used when the view is already on its way.
-    ///   - dismiss: Also used when the user drags the view away. `nil` keeps the last one.
+    ///   - dismiss: How it leaves, also when the user drags it away. `nil` keeps the last one.
     ///   - drag: Lets the user drag the view away, such as `.down`. `nil` keeps the last one.
     ///   - haptics: Plays the haptics of the motions used. `nil` keeps the last value.
-    ///   - onDismiss: Called when the view is completely hidden. `nil` keeps the last one.
-    public func kite(
-        isShown: Bool = true,
-        appear: Kite = .rise,
+    ///   - onHide: Called when the view is completely hidden. `nil` keeps the last one.
+    public func show(
+        _ appear: Kite = .rise,
+        hide dismiss: Kite? = nil,
         after delay: Double = 0,
-        dismiss: Kite? = nil,
         drag: KiteDrag? = nil,
         haptics: Bool? = nil,
-        onDismiss: (() -> Void)? = nil
+        onHide: (() -> Void)? = nil
     ) {
-        let driver = kiteDriver ?? KiteDriver(self, shown: !isShown && !isHidden)
-        kiteDriver = driver
-        if let dismiss { driver.engine.dismissKite = dismiss }
+        let driver = driver(shown: false, dismiss, haptics, onHide)
         if let drag {
             driver.engine.dragSettings = drag
             driver.pan.isEnabled = true
         }
-        if let haptics { driver.engine.playsHaptics = haptics }
-        if let onDismiss { driver.engine.onHidden = onDismiss }
+        // The view was hidden by other code.
+        if isHidden { driver.engine.reset(shown: false) }
+        driver.engine.show(appear, after: delay)
+    }
 
-        if isShown {
-            // The view was hidden by other code.
-            if isHidden { driver.engine.reset(shown: false) }
-            driver.engine.show(appear, after: delay)
-        } else {
-            driver.engine.hide()
-        }
+    /// Hides this view with a motion, then sets `isHidden` to true.
+    ///
+    ///     card.hide()          // the way `show` was told, or `.reelIn`
+    ///     card.hide(.fade)
+    ///
+    /// - Parameter onHide: Called when the view is completely hidden. `nil` keeps the last one.
+    public func hide(_ dismiss: Kite? = nil, haptics: Bool? = nil, onHide: (() -> Void)? = nil) {
+        driver(shown: !isHidden, dismiss, haptics, onHide).engine.hide()
+    }
+
+    private func driver(shown: Bool, _ dismiss: Kite?, _ haptics: Bool?, _ onHide: (() -> Void)?) -> KiteDriver {
+        let driver = kiteDriver ?? KiteDriver(self, shown: shown)
+        kiteDriver = driver
+        if let dismiss { driver.engine.dismissKite = dismiss }
+        if let haptics { driver.engine.playsHaptics = haptics }
+        if let onHide { driver.engine.onHidden = onHide }
+        return driver
     }
 
     /// Ends any motion with the view in its place.
@@ -59,14 +68,14 @@ extension Collection where Element: UIView {
     ///
     ///     override func viewWillAppear(_ animated: Bool) {
     ///         super.viewWillAppear(animated)
-    ///         [titleLabel, textLabel, button].kite()
+    ///         [titleLabel, textLabel, button].show(.rise)
     ///     }
     ///
     /// Works with any way the page is shown: a push, a sheet or a zoom.
     /// Views that are already there stay as they are.
     @MainActor
-    public func kite(appear: Kite = .rise, after delay: Double = 0.1, gap: Double = 0.05) {
-        for (index, view) in enumerated() { view.kite(appear: appear, after: delay + Double(index) * gap) }
+    public func show(_ appear: Kite = .rise, after delay: Double = 0.1, gap: Double = 0.05) {
+        for (index, view) in enumerated() { view.show(appear, after: delay + Double(index) * gap) }
     }
 }
 

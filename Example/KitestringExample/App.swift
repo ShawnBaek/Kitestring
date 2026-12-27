@@ -18,6 +18,7 @@ struct ExampleApp: App {
                 case "parcels": NavigationStack { ParcelsDemo() }
                 case "trip": NavigationStack { TripDemo() }
                 case "chat": NavigationStack { ChatDemo() }
+                case "places": PlacesDemo()
                 case "split": NavigationStack { SplitDemo() }
                 case "gallery": NavigationStack { GalleryDemo() }
                 default: HomeView()
@@ -53,7 +54,7 @@ struct SoftPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .animation(.kite(.breeze), value: configuration.isPressed)
+            .animation(.breeze, value: configuration.isPressed)
     }
 }
 

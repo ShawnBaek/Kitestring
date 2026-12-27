@@ -21,7 +21,7 @@ public struct KiteTiming: Sendable {
     package func callAsFunction(_ progress: Double) -> Double {
         // The full range keeps a spring's overshoot.
         if from == 0, to == 1, progress < 0 || progress > 1 { return progress }
-        return pull(progress, from: from, to: to, curve: curve)
+        return normalized(progress, from: from, to: to, curve: curve)
     }
 }
 

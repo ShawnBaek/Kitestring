@@ -31,11 +31,11 @@ final class KiteCellsTests: XCTestCase {
     func testAReusedCellIsSettledFirst() {
         let list = UICollectionView(frame: CGRect(x: 0, y: 0, width: 200, height: 200), collectionViewLayout: UICollectionViewFlowLayout())
         let cell = UICollectionViewCell(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
-        list.kite(cell, at: [0, 0])
+        list.show(cell, at: [0, 0])
         XCTAssertTrue(cell.contentView.isHidden || cell.contentView.alpha < 1)
         wait(0.05)
         // Reused for a place that was already shown.
-        list.kite(cell, at: [0, 0])
+        list.show(cell, at: [0, 0])
         XCTAssertFalse(cell.contentView.isHidden)
         XCTAssertEqual(cell.contentView.alpha, 1)
         XCTAssertTrue(cell.contentView.transform.isIdentity)
@@ -44,7 +44,7 @@ final class KiteCellsTests: XCTestCase {
     func testViewsArriveOneAfterTheOther() {
         let views = (0..<3).map { _ in UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50)) }
         for view in views { view.isHidden = true }
-        views.kite(after: 0.1, gap: 0.2)
+        views.show(after: 0.1, gap: 0.2)
         wait(0.25)
         XCTAssertGreaterThan(views[0].alpha, 0.1)
         XCTAssertTrue(views[2].isHidden || views[2].alpha < 0.05)
@@ -69,7 +69,7 @@ final class KiteCellsTests: XCTestCase {
 
     func testAPressedButtonGivesAndComesBack() {
         let button = UIButton(frame: CGRect(x: 0, y: 0, width: 100, height: 40))
-        button.kitePress(scale: 0.9)
+        button.shrinkOnPress(scale: 0.9)
         button.sendActions(for: .touchDown)
         XCTAssertEqual(button.transform.a, UIAccessibility.isReduceMotionEnabled ? 1 : 0.9, accuracy: 0.001)
         button.sendActions(for: .touchCancel)
@@ -78,7 +78,7 @@ final class KiteCellsTests: XCTestCase {
 
     func testAPressedCellGivesAndComesBack() {
         let cell = UICollectionViewCell(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
-        cell.kitePress(scale: 0.9)
+        cell.shrinkOnPress(scale: 0.9)
         cell.isHighlighted = true
         XCTAssertEqual(cell.transform.a, UIAccessibility.isReduceMotionEnabled ? 1 : 0.9, accuracy: 0.001)
         cell.isHighlighted = false

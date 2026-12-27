@@ -2,16 +2,18 @@
 import SwiftUI
 
 extension View {
-    /// Shows and hides this view with a motion. No `if` or `withAnimation` needed.
+    /// Shows this view with a motion while a condition is true, and hides it with one when it is not.
+    /// No `if` or `withAnimation` needed. While hidden, it takes no space.
     ///
-    ///     CardView().kite()                    // animates in when it first appears
-    ///     CardView().kite(isShown: isShown)    // animates in and out
+    ///     CardView().show(when: isOpen, .rise)               // rises in, and leaves again
+    ///     CardView().show(when: isOpen, .rise, hide: .fade)  // choose how it leaves
+    ///     CardView().show(.rise)                             // once, when it first appears
     ///
     /// Changing `isShown` halfway continues from the current position and speed.
-    public func kite(
-        isShown: Bool = true,
-        appear: Kite = .rise,
-        dismiss: Kite = .reelIn,
+    public func show(
+        when isShown: Bool = true,
+        _ appear: Kite = .rise,
+        hide dismiss: Kite = .reelIn,
         haptics: Bool = false
     ) -> some View {
         modifier(KiteModifier(
@@ -20,13 +22,13 @@ extension View {
         ))
     }
 
-    /// Shows and hides this view with a motion, and optionally lets the user drag it away.
+    /// Shows this view with a motion while a condition is true, and optionally lets the user drag it away.
     ///
-    ///     CardView().kite(isShown: $isShown, drag: .down)
-    public func kite(
-        isShown: Binding<Bool>,
-        appear: Kite = .rise,
-        dismiss: Kite = .reelIn,
+    ///     CardView().show(when: $isOpen, .rise, drag: .down)    // dragging it away sets isOpen to false
+    public func show(
+        when isShown: Binding<Bool>,
+        _ appear: Kite = .rise,
+        hide dismiss: Kite = .reelIn,
         drag: KiteDrag? = nil,
         haptics: Bool = false
     ) -> some View {
