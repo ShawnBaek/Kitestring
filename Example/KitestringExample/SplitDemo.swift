@@ -65,6 +65,13 @@ struct SplitDemo: View {
         }
         .background(Color.sun.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard Rehearsal.name == "split" else { return }
+            await Rehearsal.run([
+                ("four", { people = 4 }), ("tip", { tip = 20 }), ("send", { isPaid = true }), ("away", { isPaid = false }),
+                ("tip back", { tip = 10 }), ("three", { people = 3 }),
+            ], rounds: 1, pause: 1)
+        }
     }
 
     private var receipt: some View {

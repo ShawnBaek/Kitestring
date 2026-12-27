@@ -6,12 +6,21 @@
 <p align="center"><b>Your finger holds the string. Your views fly.</b></p>
 
 <p align="center">
-  <img src="docs/hero.webp" width="900" alt="Three apps side by side: a photo grows into its page, a mini player opens into the full player, and a pin opens from a grid. Each returns to its place.">
+  <img src="docs/hero.webp" width="900" alt="Three apps side by side: a photo grows into its page, a search sheet comes up over a map, and a card with a parcel comes up from below.">
 </p>
 
 Build your screens the way Apple describes, in SwiftUI or UIKit. Kitestring is a light layer
 on top: add a line, and the motion feels finished. Nothing to subclass. Remove the line, and
 your screen is what it was. iOS 16+.
+
+**Animations that follow your finger.** Kitestring turns a drag or a scroll into progress from 0 to 1.
+At 0% you see the card in its list, at 100% the full page, and at 40% exactly what is in between.
+Stop, and it stops. Drag back, and it goes back. Let go, and it finishes at the speed of your finger.
+Position, size, corner radius, colour and opacity all use the same progress.
+
+```swift
+let progress = pull(scrollY, from: 0, to: 120)      // 0 pt is 0, 60 pt is 0.5, 120 pt is 1
+```
 
 ## Install
 
@@ -22,8 +31,6 @@ your screen is what it was. iOS 16+.
 ```swift
 import Kitestring
 ```
-
-The repository is private for now, so Xcode needs a GitHub account that has access to it.
 
 <details>
 <summary>In a <code>Package.swift</code></summary>
@@ -41,10 +48,9 @@ targets: [
 
 ## Your first line
 
-Show and hide a view. That is all of it:
+**SwiftUI**
 
 ```swift
-import SwiftUI
 import Kitestring
 
 struct ContentView: View {
@@ -61,9 +67,11 @@ struct ContentView: View {
 }
 ```
 
-In UIKit:
+**UIKit**
 
 ```swift
+import Kitestring
+
 label.kite()                   // show
 label.kite(isShown: false)     // hide
 ```
@@ -72,33 +80,94 @@ label.kite(isShown: false)     // hide
 
 <table>
 <tr>
-<td width="250"><img src="docs/zoom.webp" width="230" alt="A photo card grows into its page and goes back"></td>
-<td>
+<td align="center"><img src="docs/parcel.webp" width="200" alt="A card comes up from below, with the picture that was tapped"></td>
+<td align="center"><img src="docs/search.webp" width="200" alt="A search bar over a map grows into a sheet, together with the keyboard"></td>
+<td align="center"><img src="docs/scroll.webp" width="200" alt="While a listing scrolls, its title rises into the bar and a button arrives"></td>
+<td align="center"><img src="docs/zoom.webp" width="200" alt="A photo card grows into its page and goes back"></td>
+</tr>
+<tr>
+<td align="center"><b>A popup card</b><br><a href="#a-card-from-below">UIKit</a></td>
+<td align="center"><b>A drawer over a map</b><br><a href="#a-drawer-over-a-map">SwiftUI</a></td>
+<td align="center"><b>Follow the scroll</b><br><a href="#follow-the-scroll">SwiftUI</a> · <a href="#uitableview">UIKit</a></td>
+<td align="center"><b>Open a card</b><br><a href="#open-a-card">SwiftUI</a> · <a href="#uicollectionview">UIKit</a></td>
+</tr>
+</table>
 
-### Open a card · SwiftUI
+Every screen of the [example app](#example) is below, with its code:
+**[SwiftUI](#swiftui)** · **[UIKit](#uikit)** · [Which motion for which component](#which-motion-for-which-component) · [All options](#all-options)
 
-Mark the card, and say which page it opens. Pull the page down to close it.
+## SwiftUI
+
+Write the screen as you always do. The code shows only what Kitestring adds.
+
+<table>
+<tr>
+<td width="250" valign="top"><img src="docs/search.webp" width="230" alt="A search bar over a map grows into a sheet, together with the keyboard"></td>
+<td valign="top">
+
+### A drawer over a map
+
+It rests at the heights you give it, and follows the finger in between.
 
 ```swift
-ScrollView {
-    ForEach(stays) { stay in
-        StayCard(stay)
-            .kiteSource(stay.id)
-            .onTapGesture { selected = stay }
-    }
-}
-.kiteZoom(item: $selected) { stay in
-    StayPage(stay)
+@State private var stop = KiteStop.height(76)
+
+KiteFloatingSheet(
+    stop: $stop,
+    stops: [.height(76), .fraction(0.45), .full]
+) {
+    MapView()
+} sheet: {
+    SearchBar()
+    Places()
 }
 ```
 
 </td>
 </tr>
 <tr>
-<td><img src="docs/scroll.webp" width="230" alt="While a listing scrolls, its title rises into the bar and a button arrives"></td>
-<td>
+<td width="250" valign="top"><img src="docs/trip.webp" width="230" alt="A custom alert appears over a booking, and fades away"></td>
+<td valign="top">
 
-### Follow the scroll · SwiftUI
+### Your own alert
+
+Any view, with the exact motion of Apple's alert.
+
+```swift
+Trip()
+    .kiteAlert(isPresented: $isAsking) {
+        CancelAlert()
+    }
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/clubs.webp" width="230" alt="The page slides aside, and a menu arrives row by row"></td>
+<td valign="top">
+
+### A side menu
+
+The page slides aside with the finger. The rows arrive one by one.
+
+```swift
+KiteDrawer(isOpen: $isOpen) {
+    ForEach(0..<clubs.count, id: \.self) { i in
+        ClubRow(clubs[i])
+            .kiteFollows(.fade, timing: .step(i))
+    }
+} page: {
+    Feed()
+}
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/scroll.webp" width="230" alt="While a listing scrolls, its title rises into the bar and a button arrives"></td>
+<td valign="top">
+
+### Follow the scroll
 
 Over the first 330 points, the title and the button arrive with the finger.
 
@@ -118,10 +187,109 @@ ScrollView { … }
 </td>
 </tr>
 <tr>
-<td><img src="docs/player.webp" width="230" alt="A mini player turns into the full player"></td>
-<td>
+<td width="250" valign="top"><img src="docs/zoom.webp" width="230" alt="A photo card grows into its page and goes back"></td>
+<td valign="top">
 
-### Turn one view into another · SwiftUI
+### Open a card
+
+Mark the card, and say which page it opens. Pull the page down to close it.
+
+```swift
+ScrollView {
+    ForEach(stays) { stay in
+        StayCard(stay)
+            .kiteSource(stay.id)
+            .onTapGesture { selected = stay }
+    }
+}
+.kiteZoom(item: $selected) { stay in
+    StayPage(stay)
+}
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/chat.webp" width="230" alt="A message is sent, dots show that someone is typing, and the reply is written letter by letter"></td>
+<td valign="top">
+
+### A chat
+
+Dots while someone is typing, then the reply letter by letter.
+
+```swift
+Bubble(message)
+    .kite(appear: .rise.pace(.gust))
+
+TypingDots()
+    .kite(isShown: isTyping)
+
+TypewriterText(reply)
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/split.webp" width="230" alt="The digits of an amount roll, and a receipt lands from below"></td>
+<td valign="top">
+
+### Rolling digits and a receipt
+
+The digits roll to the new amount. The receipt can be dragged away.
+
+```swift
+RollingNumber(
+    share, format: .currency(code: "USD")
+)
+
+Receipt()
+    .kite(isShown: $isPaid, drag: .down)
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/basket.webp" width="230" alt="A total rolls as items are added, and a message drops in from above"></td>
+<td valign="top">
+
+### A list with a message
+
+A message that can be pushed away, and light over what is still loading.
+
+```swift
+Message()
+    .kite(isShown: $hasOrdered, drag: .up)
+
+Suggestions()
+    .shimmer(isLoading)
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/island.webp" width="230" alt="A sheet over a map is lowered, and the map's own buttons appear"></td>
+<td valign="top">
+
+### A sheet that makes room
+
+What the map needs appears as the sheet goes down.
+
+```swift
+KiteSheet(isRaised: $isRaised, top: 96, peek: 84) {
+    MapView()
+    SearchField().kiteFollows(reversed: true)
+} sheet: {
+    Today()
+}
+```
+
+</td>
+</tr>
+<tr>
+<td width="250" valign="top"><img src="docs/player.webp" width="230" alt="A mini player turns into the full player"></td>
+<td valign="top">
+
+### Turn one view into another
 
 Give the same name to the same thing on both sides.
 
@@ -144,12 +312,63 @@ KiteMorph(isOpen: $isOpen) {
 </td>
 </tr>
 <tr>
-<td><img src="docs/cell.webp" width="230" alt="A collection view cell opens a page, which is dragged back into the cell"></td>
-<td>
+<td width="250" valign="top"><img src="docs/pins.webp" width="230" alt="A picture leaves a grid, fills the screen, and goes back to its own gap"></td>
+<td valign="top">
 
-### Open a page from a cell · UIKit
+### A grid of photos
 
-Your collection view stays as it is.
+The same as opening a card. The rest of the grid clears away.
+
+```swift
+Photo(pin.photo)
+    .kiteSource(pin.id, radius: 18)
+    .onTapGesture { selected = pin }
+
+// on the view that fills the screen
+.kiteZoom(item: $selected, backdrop: .cleared) { pin in
+    PinPage(pin)
+}
+```
+
+</td>
+</tr>
+</table>
+
+## UIKit
+
+Keep your table view, collection view, view controllers and delegates. Nothing to subclass.
+
+### UITableView
+
+Three additions to a table view you already have. Take the ones you like:
+
+```swift
+override func viewDidLoad() {
+    super.viewDidLoad()
+
+    // 1. The header fades with the finger. Your delegate stays yours.
+    tableView.kiteScroll(from: 0, to: 150) { [weak self] progress in
+        self?.header.alpha = 1 - progress
+    }
+}
+
+override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+    tableView.kite(cell, at: indexPath)                      // 2. rows arrive one after the other
+}
+
+override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+    present(DetailPage(), kiteFrom: tableView.cellForRow(at: indexPath))   // 3. the page grows out of its row
+}
+```
+
+### UICollectionView
+
+<table>
+<tr>
+<td width="250" valign="top"><img src="docs/cell.webp" width="230" alt="A collection view cell opens a page, which is dragged back into the cell"></td>
+<td valign="top">
+
+The page grows out of the cell. Drag it back at any time.
 
 ```swift
 func collectionView(
@@ -163,13 +382,88 @@ func collectionView(
 }
 ```
 
+Cells arrive one after the other as you scroll:
+
+```swift
+func collectionView(
+    _ view: UICollectionView,
+    willDisplay cell: UICollectionViewCell,
+    forItemAt indexPath: IndexPath
+) {
+    view.kite(cell, at: indexPath)
+}
+```
+
 </td>
 </tr>
 </table>
 
-The rest of this page has every option. The recordings come from the [example app](#example).
+A cell can also give under the finger: call `cell.kitePress()` once, when the cell is made.
+With a navigation controller, use `pushViewController(page, kiteFrom: cell)`.
 
-## Show and hide in one line
+### Any view controller
+
+<table>
+<tr>
+<td width="250" valign="top"><img src="docs/parcel.webp" width="230" alt="A row's picture flies into a card that comes up from below, and returns to the row"></td>
+<td valign="top">
+
+### A card from below
+
+One line instead of `present(card, animated: true)`. Close it with `dismiss(animated:)`, as always.
+
+```swift
+present(
+    card, kite: .rise,
+    at: .bottom, drag: .down
+)
+```
+
+Let the tapped picture fly into the card:
+
+```swift
+cell.picture.kiteID = parcel.id
+card.picture.kiteID = parcel.id
+```
+
+Leave out `at: .bottom`, and it floats in the middle.
+
+</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/trip.webp" width="230" alt="A custom alert appears over a booking, and fades away"></td>
+<td valign="top">
+
+### Your own alert in UIKit
+
+Any view controller, with the exact motion of `UIAlertController`.
+
+```swift
+presentAlert(myAlert)
+
+myAlert.dismiss(animated: true)
+```
+
+</td>
+</tr>
+</table>
+
+### Any view, button or sheet
+
+```swift
+card.kite(drag: .down)                                       // show it, and let it be dragged away
+[titleLabel, textLabel, button].kite()                       // one after the other, in viewWillAppear
+button.kitePress()                                           // gives under the finger
+UIView.kite(.breeze) { button.alpha = 1 }                    // instead of UIView.animate
+
+sheetPresentationController?.kiteFollow(from: 0.5, to: 0.9) { progress in
+    self.picture.alpha = progress                            // follows Apple's own sheet
+}
+```
+
+`TypingDots`, `TypewriterText` and `RollingNumber` work too: `KiteHostView(TypingDots())`.
+
+## Presets and paces
 
 ```swift
 // SwiftUI: no `if`, no `withAnimation`
@@ -249,22 +543,12 @@ Four rules of thumb:
 - **Things leave the way they came.** If it rose from below, let it be dragged down.
 - **One haptic per event,** at the moment something lands or a drag crosses its limit.
 
-## Keep it fast
+## All options
 
-At 120 Hz a frame has 8.3 ms. Kitestring lays content out once and then only moves,
-scales and fades it. `kiteZoom` also builds the page before the picture starts to move,
-so a heavy page does not cost frames during the motion. What you put inside still matters:
+Open the ones you need.
 
-| Costs a lot | Lighter choice |
-|---|---|
-| `backdrop: .blurred` over a long or busy screen | `.dimmed` or `.cleared` |
-| Loading data or decoding a photo while the page opens | Show `TypingDots` or a shimmer first, and decode the photo before |
-| Animating `frame`, `padding` or font size on every frame | `.kite`, `kiteID` or `scaleEffect` |
-| Reading `kiteProgress` high up in a page | Read it in the smallest view that needs it, or use `kiteFollows` |
-| `shimmer()` on every row | One `shimmer()` on their container |
-| Large shadows on many moving views | One shadow on the container |
-
-## Drag to dismiss
+<details>
+<summary><b>Drag to dismiss, and interrupting</b></summary>
 
 ```swift
 CardView().kite(isShown: $isShown, drag: .down, haptics: true)   // SwiftUI
@@ -274,32 +558,19 @@ card.kite(drag: .down, haptics: true)                            // UIKit
 Every motion can be interrupted. Reverse it halfway or catch the view while it moves,
 and it continues from where it is. Let go, and it keeps your finger's speed.
 
-## Present a card or a popup in UIKit
+</details>
 
-<img src="docs/parcel.webp" width="230" alt="A row's picture flies into a card that comes up from below, and returns to the row">
-
-A floating page that can be dragged away, which UIKit has no presentation style for:
-
-```swift
-present(card, kite: .rise, at: .bottom, drag: .down)         // like the card that appears for AirPods
-present(popup, kite: .rise, drag: .down)                     // in the middle, like an alert
-
-card.dismiss(animated: true)                                 // close it as you always do
-```
-
-Let the picture that was tapped fly into the card, and back when it closes.
-Give both image views the same `kiteID`:
-
-```swift
-cell.picture.kiteID = parcel.id                              // in the list
-card.picture.kiteID = parcel.id                              // on the card
-```
+<details>
+<summary><b>Cards and popups in UIKit</b></summary>
 
 The constraints of the page decide its height. A popup in the middle needs a width too:
 `preferredContentSize = CGSize(width: 320, height: 0)`. A tap beside it closes it, unless
 `isModalInPresentation` is set.
 
-## Your own alert, moving like Apple's
+</details>
+
+<details>
+<summary><b>Alerts: what Apple does, and how to change it</b></summary>
 
 <img src="docs/alert.webp" width="480" alt="Left, an alert of our own. Right, the system's. Both arrive and leave in step">
 
@@ -327,7 +598,10 @@ What the system does, read from a running `UIAlertController` on iOS 27.3:
 
 Change any part of it: `presentAlert(myAlert, kite: .unfurl, dim: .black.withAlphaComponent(0.4))`.
 
-## Lists, zooms and sheets in UIKit
+</details>
+
+<details>
+<summary><b>Lists, zooms and sheets in UIKit</b></summary>
 
 Keep Apple's collection view, zoom and sheet. Kitestring adds what they leave out:
 
@@ -338,32 +612,45 @@ Keep Apple's collection view, zoom and sheet. Kitestring adds what they leave ou
 | Cells | insert, delete, reorder | they arrive one after the other as you scroll, and give under the finger |
 | A sheet | detents, grabber, dragging | progress on every frame, and a haptic half way |
 
-```swift
-// Cells arrive once per place. Fast scrolling leaves them alone.
-func collectionView(_ view: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
-    view.kite(cell, at: indexPath)
-}
-
-cell.kitePress()                                             // once, when the cell is made; buttons too
-
-// The cell is looked up again on the way back, so reuse is not a problem.
-present(page, kiteFrom: collectionView.cellForItem(at: indexPath), haptics: true)
-navigationController?.pushViewController(page, kiteFrom: collectionView.cellForItem(at: indexPath))
-
-// In the page's viewWillAppear:
-[titleLabel, textLabel, button].kite()
-
-// Your own sheet, set up as always:
-page.sheetPresentationController?.kiteFollow(from: 0.5, to: 0.9) { progress in
-    page.picture.alpha = progress
-}
-```
+Cells arrive once per place, and fast scrolling leaves them alone. On the way back, the cell is looked
+up again, so reuse is not a problem.
 
 `from` and `to` are how much of the screen's height the sheet covers. On iOS 16 and 17,
 `present(_:kiteFrom:)` grows and fades the whole page, without matching the cell's picture,
 and `pushViewController(_:kiteFrom:)` is a normal push.
 
-## Turn one view into another
+</details>
+
+<details>
+<summary><b>Opening a card into its page</b></summary>
+
+Mark the picture, and say which page it opens. The page grows out of it, can be pulled
+down to close, and returns to the same place.
+
+```swift
+@State private var selected: Photo?
+
+ScrollView {
+    ForEach(photos) { photo in
+        Thumbnail(photo)
+            .kiteSource(photo.id, radius: 18)
+            .onTapGesture { selected = photo }
+    }
+}
+.kiteZoom(item: $selected, backdrop: .blurred) { photo in   // or .dimmed, .cleared
+    PhotoPage(photo)
+}
+```
+
+Apply `kiteZoom` to the view that fills the screen. Keep the navigation bar as it is while the
+page opens: showing or hiding it changes the safe area, and the content behind jumps. Leave the
+status bar alone too: hiding it as a motion starts can hold the screen for a moment. Scroll views inside the page keep
+working: pulling down only closes the page when they are at the top.
+
+</details>
+
+<details>
+<summary><b>Turning one view into another, also in UIKit</b></summary>
 
 Give the same `kiteID` to elements on both sides. Position, size, corner radius, colour
 and font change together; elements without a partner fade.
@@ -395,32 +682,10 @@ morph.open()                  // or animate
 morph.timing["title"] = KiteTiming(from: 0.2, curve: .easeOut)
 ```
 
-## Open a card into its page
+</details>
 
-Mark the picture, and say which page it opens. The page grows out of it, can be pulled
-down to close, and returns to the same place.
-
-```swift
-@State private var selected: Photo?
-
-ScrollView {
-    ForEach(photos) { photo in
-        Thumbnail(photo)
-            .kiteSource(photo.id, radius: 18)
-            .onTapGesture { selected = photo }
-    }
-}
-.kiteZoom(item: $selected, backdrop: .blurred) { photo in   // or .dimmed, .cleared
-    PhotoPage(photo)
-}
-```
-
-Apply `kiteZoom` to the view that fills the screen. Keep the navigation bar as it is while the
-page opens: showing or hiding it changes the safe area, and the content behind jumps. Leave the
-status bar alone too: hiding it as a motion starts can hold the screen for a moment. Scroll views inside the page keep
-working: pulling down only closes the page when they are at the top.
-
-## A drawer and a sheet
+<details>
+<summary><b>Drawers, sheets, and a search that opens with the keyboard</b></summary>
 
 These three hold the whole screen. Use them when no system component does what you need;
 for a normal sheet, keep `.sheet` with `presentationDetents`.
@@ -460,8 +725,6 @@ KiteFloatingSheet(stop: $stop, stops: [.height(76), .fraction(0.45), .full]) {
 
 Progress is spread evenly over the stops, so with three of them the middle one is always 0.5.
 
-<img src="docs/search.webp" width="230" alt="A search bar is tapped, and its sheet and the keyboard come up together">
-
 To open a search as Apple Maps does, focus the field at the moment the sheet starts.
 The sheet moves at the keyboard's pace, so the two come up, and go down, as one:
 
@@ -479,18 +742,10 @@ For your own effects, read the same number with `@Environment(\.kiteProgress)`.
 
 `kiteZoom`, `KiteDrawer`, `KiteSheet`, `KiteFloatingSheet` and `kiteFollows` are SwiftUI only for now.
 
-## Text effects
+</details>
 
-```swift
-TypingDots()                                   // someone is typing
-TypewriterText(reply)                          // letter by letter, also for streamed text
-RollingNumber(price, format: .currency(code: "USD"))
-Text("Thinking").shimmer()
-```
-
-In UIKit, wrap any of them: `KiteHostView(TypingDots())`.
-
-## Follow the finger
+<details>
+<summary><b>Following the finger</b></summary>
 
 Put `kiteScroll` on a `ScrollView` or `List`, and `kiteFollows` on what should move with it,
 toolbar items included. Each view can take its own part of the way:
@@ -519,6 +774,23 @@ header.alpha = 1 - p
 
 let soft = pull(scrollY, from: 0, to: 120, curve: .easeOut)
 ```
+
+</details>
+
+## Keep it fast
+
+At 120 Hz a frame has 8.3 ms. Kitestring lays content out once and then only moves,
+scales and fades it. `kiteZoom` also builds the page before the picture starts to move,
+so a heavy page does not cost frames during the motion. What you put inside still matters:
+
+| Costs a lot | Lighter choice |
+|---|---|
+| `backdrop: .blurred` over a long or busy screen | `.dimmed` or `.cleared` |
+| Loading data or decoding a photo while the page opens | Show `TypingDots` or a shimmer first, and decode the photo before |
+| Animating `frame`, `padding` or font size on every frame | `.kite`, `kiteID` or `scaleEffect` |
+| Reading `kiteProgress` high up in a page | Read it in the smallest view that needs it, or use `kiteFollows` |
+| `shimmer()` on every row | One `shimmer()` on their container |
+| Large shadows on many moving views | One shadow on the container |
 
 ## 60 and 120 frames per second
 
@@ -568,9 +840,13 @@ are standard screens. The wind button in each lists the lines that were added, a
 Launch arguments for measuring:
 
 - `-FrameMeter YES` logs frame times, and every turn that needs more than 8.3 ms.
-- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`) opens and closes a screen by itself.
+- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`, `basket`, `chat`, `split`) opens and closes a screen by itself.
 - `-Pause 0.12` reverses each motion before it ends. `-Slow YES` lets you catch it by hand.
 
 Measure a Release build on a real iPhone. The simulator only runs at 60 Hz.
 
 Photos in the example app are from Unsplash. [PHOTOS.md](Example/PHOTOS.md) names every photographer.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The photos in the example app are under the [Unsplash License](https://unsplash.com/license).
