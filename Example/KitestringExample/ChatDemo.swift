@@ -43,6 +43,10 @@ struct ChatDemo: View {
         }
         .background(Color.sky)
         .safeAreaInset(edge: .bottom) { composer }
+        .task {
+            guard Rehearsal.name == "chat" else { return }
+            await Rehearsal.run([("send", { send() })], rounds: 1, pause: 6)
+        }
         .navigationTitle("Hana")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

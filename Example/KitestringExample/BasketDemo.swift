@@ -69,6 +69,13 @@ struct BasketDemo: View {
             try? await Task.sleep(for: .seconds(2))
             isLoading = false
         }
+        .task {
+            guard Rehearsal.name == "basket" else { return }
+            await Rehearsal.run([
+                ("one more", { items[0].count = 2 }), ("two more", { items[1].count = 4 }), ("order", { hasOrdered = true }),
+                ("away", { hasOrdered = false }), ("one less", { items[0].count = 1 }), ("two less", { items[1].count = 2 }),
+            ], rounds: 1, pause: 1.1)
+        }
         .task(id: hasOrdered) {
             guard hasOrdered, (try? await Task.sleep(for: .seconds(3))) != nil else { return }
             hasOrdered = false
