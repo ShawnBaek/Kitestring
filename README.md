@@ -86,14 +86,14 @@ With it, it floats up into place, and leaves the same way.
 import Kitestring
 
 struct ContentView: View {
-    @State private var isOpen = false
+    @State private var showsMessage = false      // your own Bool, with any name
 
     var body: some View {
         VStack {
-            Button("Where is my order?") { isOpen.toggle() }
+            Button("Where is my order?") { showsMessage.toggle() }
 
             Text("It arrives today at 14:20")
-                .show(when: isOpen, .rise)       // rises in when isOpen is true, leaves when it is false
+                .show(when: showsMessage, .rise)     // true: rises in. false: leaves
         }
     }
 }
@@ -114,6 +114,13 @@ import Kitestring
 ```
 
 `show` and `hide` say what happens, and `.rise` says how. There are [more motions](#presets-and-paces) to choose from.
+
+`when:` takes any condition, so an enum works too:
+
+```swift
+Text("Delivered")
+    .show(when: status == .delivered, .rise)
+```
 
 ## Four things to try
 
