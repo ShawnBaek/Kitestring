@@ -33,6 +33,10 @@ extension Color {
     static let sky = Color(red: 0.74, green: 0.88, blue: 0.96)
     static let cloud = Color(red: 0.95, green: 0.98, blue: 1)
     static let ink = Color(red: 0.06, green: 0.14, blue: 0.25)
+    /// The black of the logo.
+    static let graphite = Color(red: 0.08, green: 0.09, blue: 0.11)
+    /// A quiet grey behind white cards.
+    static let mist = Color(red: 0.95, green: 0.95, blue: 0.96)
     static let vermilion = Color(red: 0.94, green: 0.27, blue: 0.18)
     static let sun = Color(red: 1, green: 0.77, blue: 0.19)
     static let sea = Color(red: 0.10, green: 0.42, blue: 0.62)
