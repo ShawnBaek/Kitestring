@@ -5,154 +5,156 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                KiteSky().frame(height: 330)
+                PullTheString().frame(height: 272)
                 List {
                     Section {
-                        row("Listing", "A detail page, with a scroll view", "building.2.fill", .vermilion) { ListingDemo() }
-                        row("Basket", "A list with steppers and a total", "basket.fill", .sea) { BasketDemo() }
-                        row("Parcels", "UIKit, with a table view", "shippingbox.fill", .sun) { ParcelsDemo() }
-                        row("Trip", "An alert of your own", "exclamationmark.bubble.fill", .ink) { TripDemo() }
-                        row("Gallery", "UIKit, with a collection view", "square.grid.2x2.fill", .vermilion) { GalleryDemo() }
+                        row("Listing", "The title follows the scroll", .scroll) { ListingDemo() }
+                        row("Stays", "A card grows into its page", .zoom) { StaysDemo() }
+                        row("Pins", "Photos leave the grid and return", .pins) { PinsDemo() }
+                        row("Basket", "A message drops in", .message) { BasketDemo() }
+                        row("Trip", "An alert of your own", .alert) { TripDemo() }
+                        row("Parcels", "UITableView, and a card from below", .card) { ParcelsDemo() }
+                        row("Gallery", "UICollectionView, and a page from a cell", .cell) { GalleryDemo() }
                     } header: {
-                        Text("Your screen, a few lines more")
+                        Text("Kitestring, on your own screens")
                     } footer: {
-                        Text("Standard screens. Tap \(Image(systemName: "wind")) in each to see what is added, or to turn it off.")
+                        Text("Tap \(Image(systemName: "wind")) where you see it for the lines that were added, or to turn them off.")
                     }
-                    Section("Text and small moments") {
-                        row("Chat", "Someone is typing", "ellipsis", .ink) { ChatDemo() }
-                        row("Split", "Digits roll, a receipt lands", "divide", .sun) { SplitDemo() }
-                    }
-                    Section("From one screen to another") {
-                        row("Stays", "A card grows into its page", "house.fill", .vermilion) { StaysDemo() }
-                        row("Pins", "Photos leave the grid and return", "photo.fill", .sea) { PinsDemo() }
-                        row("Player", "A mini player opens into the full one", "play.fill", .vermilion) { PlayerDemo() }
-                        row("Clubs", "A drawer, row by row", "sidebar.left", .ink) { DrawerDemo() }
-                        row("Island", "A sheet makes room for the map", "map.fill", .sun) { MapDemo() }
-                        row("Nearby", "A search bar grows into a page", "magnifyingglass", .sea) { NearbyDemo() }
+                    Section("KitestringUI, ready-made") {
+                        row("Nearby", "A search bar grows into a page", .search) { NearbyDemo() }
+                        row("Island", "A sheet makes room for the map", .sheet) { MapDemo() }
+                        row("Clubs", "A side menu, row by row", .drawer) { DrawerDemo() }
+                        row("Player", "A mini player opens into the full one", .morph) { PlayerDemo() }
+                        row("Chat", "Someone is typing", .typing) { ChatDemo() }
+                        row("Split", "Digits roll to the new amount", .digits) { SplitDemo() }
                     }
                 }
-                .scrollContentBackground(.hidden)
-                .background(Color.cloud, ignoresSafeAreaEdges: .bottom)
             }
-            .background(Color.sky.ignoresSafeArea())
+            .background(Color.white.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }
-        .tint(.ink)
+        .tint(.graphite)
     }
 
     private func row<Destination: View>(
-        _ title: String, _ detail: String, _ icon: String, _ color: Color,
+        _ title: String, _ detail: String, _ motion: MotionIcon.Motion,
         @ViewBuilder to destination: @escaping () -> Destination
     ) -> some View {
         NavigationLink { destination() } label: {
-            Label {
+            HStack(spacing: 14) {
+                MotionIcon(motion)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline)
                     Text(detail).font(.subheadline).foregroundStyle(.secondary)
                 }
-            } icon: {
-                Image(systemName: icon).font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(color == .sun ? Color.ink : .white)
-                    .frame(width: 38, height: 38)
-                    .background(color, in: Diamond())
             }
+            .padding(.vertical, 2)
         }
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 60 }
     }
 }
 
-/// Drag anywhere: the finger holds the string, the kite answers.
-private struct KiteSky: View {
-    @State private var tug = CGSize.zero
+/// The logo, to play with: the finger moves one number from 0 to 1, and a card becomes a kite.
+private struct PullTheString: View {
+    @State private var progress = 1.0
+    @State private var start: Double?
 
     var body: some View {
-        GeometryReader { proxy in
-            TimelineView(.animation) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                let size = proxy.size
-                let hand = CGPoint(x: size.width * 0.30 + tug.width, y: size.height - 8 + min(tug.height, 0))
-                let kite = CGPoint(
-                    x: size.width * 0.70 + tug.width * 0.55 + sin(time * 0.9) * 6,
-                    y: size.height * 0.36 + tug.height * 0.45 + cos(time * 1.3) * 5
-                )
-                // The pull of the finger, from fully left to fully right, becomes the tilt.
-                let tilt = pull(tug.width, from: -180, to: 180) * 70 - 20
-
-                ZStack(alignment: .topLeading) {
-                    Path { path in
-                        path.move(to: hand)
-                        path.addQuadCurve(to: kite, control: CGPoint(
-                            x: (hand.x + kite.x) / 2 + 30,
-                            y: (hand.y + kite.y) / 2 + 60 - min(abs(tug.width) + abs(tug.height), 60)
-                        ))
-                    }
-                    .stroke(Color.ink, lineWidth: 1.5)
-
-                    KiteShape(time: time)
-                        .frame(width: 118, height: 210)
-                        .rotationEffect(.degrees(tilt), anchor: UnitPoint(x: 0.5, y: 0.3))
-                        .position(x: kite.x, y: kite.y + 42)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Kitestring").font(.display(34, .heavy))
-                        Text("Pull the string.").font(.title3)
-                    }
-                    .foregroundStyle(Color.ink)
-                    .padding(24)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            (Text("Kite").fontWeight(.heavy) + Text("string").fontWeight(.light))
+                .font(.system(size: 36)).tracking(-1)
+                .padding(.top, 10)
+            Text("Pull the dot.").font(.subheadline).foregroundStyle(.secondary).padding(.top, 2)
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                KiteFlightPath(progress: progress)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 2)
+                            .onChanged { value in
+                                let from = start ?? progress
+                                start = from
+                                progress = pull(from + value.translation.width / width, from: 0, to: 1)
+                            }
+                            .onEnded { _ in
+                                start = nil
+                                Haptic.soft.play()
+                                withAnimation(.kite(.swoop)) { progress = 1 }
+                            }
+                    )
             }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture()
-                    .onChanged { value in
-                        withAnimation(.interactiveSpring) { tug = value.translation }
-                    }
-                    .onEnded { _ in
-                        Haptic.soft.play()
-                        withAnimation(.kite(.swoop)) { tug = .zero }
-                    }
-            )
         }
+        .foregroundStyle(Color.graphite)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 10)
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct KiteShape: View {
-    let time: Double
+private struct KiteFlightPath: View, Animatable {
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
 
     var body: some View {
         Canvas { context, size in
-            let sail = CGSize(width: size.width, height: size.height * 0.66)
-            let (top, bottom) = (CGPoint(x: sail.width / 2, y: 0), CGPoint(x: sail.width / 2, y: sail.height))
-            let (left, right) = (CGPoint(x: 0, y: sail.height * 0.38), CGPoint(x: sail.width, y: sail.height * 0.38))
-            let middle = CGPoint(x: sail.width / 2, y: sail.height * 0.38)
-            for (points, color) in [
-                ([top, left, middle], Color.vermilion), ([top, right, middle], .sun),
-                ([left, bottom, middle], .sun), ([right, bottom, middle], .vermilion),
-            ] {
-                context.fill(Path { $0.addLines(points); $0.closeSubpath() }, with: .color(color))
+            let ground = size.height - 34
+            let (left, right) = (20.0, size.width - 46)
+            func place(_ t: Double) -> CGPoint {
+                CGPoint(x: left + (right - left) * t, y: ground - 44 - (ground - 98) * t * t)
             }
-            var tail = Path()
-            tail.move(to: bottom)
-            for step in 1...24 {
-                let part = Double(step) / 24
-                tail.addLine(to: CGPoint(
-                    x: bottom.x + sin(part * 7 - time * 3) * 9 * part,
-                    y: bottom.y + (size.height - sail.height) * part
-                ))
+            for ghost in [0, 0.25, 0.5, 0.75] where ghost < progress - 0.08 {
+                draw(ghost, at: place(ghost), color: .graphite.opacity(0.06 + ghost * 0.28), in: context)
             }
-            context.stroke(tail, with: .color(.ink), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+
+            // The scale of the logo. The dot is where the finger is.
+            for step in 0...20 {
+                let x = left + (right - left) * Double(step) / 20
+                let height = step % 5 == 0 ? 9.0 : 4.0
+                context.fill(Path(CGRect(x: x, y: ground + 9, width: 1, height: height)), with: .color(.graphite.opacity(0.28)))
+            }
+            let dot = CGPoint(x: left + (right - left) * progress, y: ground)
+            let kite = place(progress)
+            draw(progress, at: kite, color: .graphite, in: context)
+            var string = Path()
+            string.move(to: CGPoint(x: left, y: ground))
+            string.addQuadCurve(to: kite, control: CGPoint(x: left + (kite.x - left) * 0.72, y: ground + 2))
+            context.stroke(string, with: .color(.vermilion), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            for (radius, color) in [(3.5, Color.vermilion), (13, .vermilion.opacity(0.16)), (6.5, .vermilion)] {
+                let center = radius == 3.5 ? kite : dot
+                context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)), with: .color(color))
+            }
+            context.draw(
+                Text(min(max(progress, 0), 1), format: .number.precision(.fractionLength(2)))
+                    .font(.footnote.weight(.semibold)).monospacedDigit().foregroundColor(.graphite),
+                at: CGPoint(x: dot.x, y: ground + 28)
+            )
         }
     }
-}
 
-struct Diamond: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.addLines([
-                CGPoint(x: rect.midX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.midY),
-                CGPoint(x: rect.midX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.midY),
-            ])
-            path.closeSubpath()
+    /// A card at 0, a kite at 1.
+    private func draw(_ t: Double, at center: CGPoint, color: Color, in context: GraphicsContext) {
+        func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * t }
+        let points = [
+            CGPoint(x: mix(-13, 0), y: mix(-18, -36)), CGPoint(x: mix(13, 30), y: mix(-18, -10)),
+            CGPoint(x: mix(13, 0), y: mix(18, 50)), CGPoint(x: mix(-13, -30), y: mix(18, -10)),
+        ].map { $0.applying(CGAffineTransform(rotationAngle: t * 0.38)) }
+            .map { CGPoint(x: center.x + $0.x, y: center.y + $0.y) }
+        var sail = Path()
+        sail.addLines(points)
+        sail.closeSubpath()
+        context.fill(sail, with: .color(color))
+        guard color == .graphite else { return }
+        context.stroke(sail, with: .color(color), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
+        var folds = Path()
+        for point in points {
+            folds.move(to: center)
+            folds.addLine(to: point)
         }
+        context.stroke(folds, with: .color(.white.opacity(0.35 * min(max(t, 0), 1))), lineWidth: 1)
     }
 }
 
