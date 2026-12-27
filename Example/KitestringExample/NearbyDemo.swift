@@ -36,7 +36,12 @@ struct NearbyDemo: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: stop) { if $0 != .full, isSearching { search(false) } }
+        // As soon as the field can be typed in, so the keyboard and the sheet come up as one.
+        .onChange(of: isSearching) { if $0 { isTyping = true } }
         .task {
+            if Rehearsal.name == "search" {
+                await Rehearsal.run([("search", { search(true) }), ("close", { search(false); stop = Self.stops[1] })], pause: 3)
+            }
             guard Rehearsal.name == "nearby" else { return }
             await Rehearsal.run([
                 ("full", { stop = .full }), ("half", { stop = Self.stops[1] }),
@@ -53,11 +58,6 @@ struct NearbyDemo: View {
             return
         }
         stop = .full
-        // Loading the keyboard can hold the main thread, so the sheet travels first.
-        Task {
-            try? await Task.sleep(for: .milliseconds(350))
-            if isSearching { isTyping = true }
-        }
     }
 
     /// The old list leaves before the new one comes, so they never show through each other.

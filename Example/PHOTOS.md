@@ -26,3 +26,11 @@ Thank you to the photographers:
 | `trip-0` | Vitor Vilas Boas | [View on Unsplash](https://unsplash.com/photos/i341TAqddEw) |
 | `trip-1` | Mo T | [View on Unsplash](https://unsplash.com/photos/uEUKZgV6I0g) |
 | `trip-2` | Mathias Reding | [View on Unsplash](https://unsplash.com/photos/dhnxoGERBbI) |
+| `item-0` | C D-X | [View on Unsplash](https://unsplash.com/photos/dBwadhWa-lI) |
+| `item-1` | Lokesh Paduchuri | [View on Unsplash](https://unsplash.com/photos/CsvF30-9bX8) |
+| `item-2` | Paulina Milde-Jachowska | [View on Unsplash](https://unsplash.com/photos/bJqg5g6EANs) |
+| `item-3` | Wiser by the Mile | [View on Unsplash](https://unsplash.com/photos/SwWCo1k92M4) |
+| `item-4` | Lucas George Wendt | [View on Unsplash](https://unsplash.com/photos/3xtCeUhqZWE) |
+| `item-5` | Jaelynn Castillo | [View on Unsplash](https://unsplash.com/photos/xfNeB1stZ_0) |
+| `item-6` | Sun Lingyan | [View on Unsplash](https://unsplash.com/photos/_H0fjILH5Vw) |
+| `item-7` | Alex Gruber | [View on Unsplash](https://unsplash.com/photos/qfgm_F0VxQ0) |

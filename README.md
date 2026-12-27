@@ -192,12 +192,14 @@ CardView().kite(isShown: isShown, appear: .unfurl, dismiss: .fade)
 | `.unfurl` | Grows in place with a small bounce |
 | `.reelIn` | Is drawn back (default for going away) |
 | `.fade` | Only fades |
+| `.alert`, `.alertAway` | How a system alert comes and goes |
 
 Combine any preset with a pace:
 
 | Pace | Feel | Duration, bounce |
 |---|---|---|
 | `.steady` | The system's own pace. The default | 0.344 s, 0 |
+| `.alert` | The system alert's own pace | 0.275 s, 0 |
 | `.breeze` | Light and quick | 0.25 s, 0 |
 | `.gust` | Quick, with a small bounce | 0.35 s, 0.2 |
 | `.drift` | Slow and calm | 0.6 s, 0 |
@@ -220,8 +222,8 @@ extension Kite {                                         // or your own preset
 |---|---|---|---|
 | Button press, toggle, icon | `withAnimation(.kite(.breeze))` | `.breeze` | `.light`, only if it changes something |
 | Toast, banner | `.kite(appear: .rise.pace(.gust), drag: .up)`; from above with `offsetY: -60` | `.gust` in, `.steady` out | `.success`, `.warning` or `.error` |
-| Alert, small dialog | `.kite(appear: .unfurl, dismiss: .fade)` | `.gust` in, `.breeze` out | None |
-| Popup in UIKit | `present(popup, kite: .rise, drag: .down)` | `.steady` | `.soft` on arrival |
+| Alert, small dialog | `.kiteAlert(isPresented:)`, `presentAlert(alert)` in UIKit | `.alert` | None |
+| Card or popup in UIKit | `present(card, kite: .rise, at: .bottom, drag: .down)` | `.steady` | `.soft` on arrival |
 | Page out of a cell, UIKit | `present(page, kiteFrom: cell)` | Apple's zoom | `.soft` on arrival, `.light` when dragged back |
 | Cells of a list, UIKit | `collectionView.kite(cell, at: indexPath)` | `.steady` | None |
 | Press on a cell or button, UIKit | `cell.kitePress()` | `.breeze`, `.gust` back | None |
@@ -272,18 +274,58 @@ card.kite(drag: .down, haptics: true)                            // UIKit
 Every motion can be interrupted. Reverse it halfway or catch the view while it moves,
 and it continues from where it is. Let go, and it keeps your finger's speed.
 
-## Present a popup in UIKit
+## Present a card or a popup in UIKit
 
-A floating popup that can be dragged away, which UIKit has no presentation style for:
+<img src="docs/parcel.webp" width="230" alt="A row's picture flies into a card that comes up from below, and returns to the row">
+
+A floating page that can be dragged away, which UIKit has no presentation style for:
 
 ```swift
-popup.preferredContentSize = CGSize(width: 320, height: 0)   // 0: its constraints decide
-present(popup, kite: .rise, drag: .down)
+present(card, kite: .rise, at: .bottom, drag: .down)         // like the card that appears for AirPods
+present(popup, kite: .rise, drag: .down)                     // in the middle, like an alert
 
-popup.dismiss(animated: true)                                // close it as you always do
+card.dismiss(animated: true)                                 // close it as you always do
 ```
 
-A tap beside it closes it too, unless `isModalInPresentation` is set.
+Let the picture that was tapped fly into the card, and back when it closes.
+Give both image views the same `kiteID`:
+
+```swift
+cell.picture.kiteID = parcel.id                              // in the list
+card.picture.kiteID = parcel.id                              // on the card
+```
+
+The constraints of the page decide its height. A popup in the middle needs a width too:
+`preferredContentSize = CGSize(width: 320, height: 0)`. A tap beside it closes it, unless
+`isModalInPresentation` is set.
+
+## Your own alert, moving like Apple's
+
+<img src="docs/alert.webp" width="480" alt="Left, an alert of our own. Right, the system's. Both arrive and leave in step">
+
+Left, a custom alert. Right, `UIAlertController`. Draw the alert any way you like, and one line gives it
+the system's motion, with the dimming behind it:
+
+```swift
+// SwiftUI
+Trip().kiteAlert(isPresented: $isAsking) {
+    MyAlert()                                                // any view, with its own background
+}
+
+// UIKit
+presentAlert(myAlert)                                        // any view controller
+myAlert.dismiss(animated: true)
+```
+
+What the system does, read from a running `UIAlertController` on iOS 27.3:
+
+| | Alert | Dimming behind it |
+|---|---|---|
+| Coming | Scale 1.2 to 1, opacity 0 to 1 | 0 to 20% black, 48% in dark mode |
+| Going | Opacity 1 to 0. The size does not change | Back to 0 |
+| Spring | 0.275 s, no bounce | The same one, at the same moment |
+
+Change any part of it: `presentAlert(myAlert, kite: .unfurl, dim: .black.withAlphaComponent(0.4))`.
 
 ## Lists, zooms and sheets in UIKit
 
@@ -417,8 +459,20 @@ KiteFloatingSheet(stop: $stop, stops: [.height(76), .fraction(0.45), .full]) {
 ```
 
 Progress is spread evenly over the stops, so with three of them the middle one is always 0.5.
-If a tap also opens the keyboard, set `stop` first and focus the field about 0.35 s later:
-loading the keyboard for the first time can hold the main thread.
+
+<img src="docs/search.webp" width="230" alt="A search bar is tapped, and its sheet and the keyboard come up together">
+
+To open a search as Apple Maps does, focus the field at the moment the sheet starts.
+The sheet moves at the keyboard's pace, so the two come up, and go down, as one:
+
+```swift
+Button("Search") { isSearching = true; stop = .full }
+
+TextField("Search", text: $words)
+    .focused($isTyping)
+    .disabled(!isSearching)                                      // or SwiftUI may focus it again on closing
+    .onChange(of: isSearching) { isTyping = $0 }
+```
 
 `kiteFollows` ties any view to the progress of the zoom, drawer or sheet around it.
 For your own effects, read the same number with `@Environment(\.kiteProgress)`.
@@ -484,20 +538,37 @@ ProMotion, add this to your app's Info.plist to unlock 120 Hz:
 | One shared display link, 80 to 120 Hz for large motion | [Optimizing for ProMotion displays](https://developer.apple.com/documentation/quartzcore/optimizing-iphone-and-ipad-apps-to-support-promotion-displays) |
 | Springs described by `duration` and `bounce` | [SwiftUI `Spring`](https://developer.apple.com/documentation/swiftui/spring) |
 | `.steady`: 0.344 s without bounce | Measured from the system's present and dismiss on iOS 27.3. Apple does not document this number. |
+| `.alert`: 0.275 s without bounce, and its dimming | Read from the springs of a running `UIAlertController` on iOS 27.3 |
 | The other paces and the component guide | Our own recommendations, in line with the guidelines above |
+
+### From the talk to the library
+
+Kitestring is made by [Shawn Baek](https://github.com/ShawnBaek), an iOS engineer and former UX engineer.
+The craft behind such motion was also the subject of Shawn's talk at Let'Swift 2019 in Seoul:
+**Behind Scene of Delightful Experience** ([slides](https://www.slideshare.net/ssuserfc47fa/behind-scene-of-delightful-experience-letswift-2019), [video](https://youtu.be/okWX5Ub-lUc), in Korean).
+Much of the library is that talk, turned into code:
+
+| In the talk | In Kitestring |
+|---|---|
+| A view appears in 150 to 350 ms | `.steady`, `.breeze`, `.gust` and `.alert` are all in that range |
+| Slow in, slow out | Springs everywhere, so nothing starts or stops with a jerk |
+| An animation can be paused, reversed and continued | Every motion can be caught halfway, and keeps its speed |
+| Progress as one number, from 0 to 1 | `pull`, `kiteScroll`, `kiteFollows`, `kiteProgress` |
+| Secondary action | `[title, detail, button].kite()`: the parts follow the whole |
+| A gradient that moves while content loads | `.shimmer()` |
 
 When Reduce Motion is on, presets become fades and `KiteMorph` cross-fades in place.
 In UIKit, `kite` controls the view's `alpha`, `transform` and `isHidden`.
 
 ## Example
 
-Open `Example/KitestringExample.xcodeproj`. Listing, Basket (SwiftUI), Parcels and Gallery (UIKit) are
-standard screens. The wind button in each lists the lines that were added, and turns them off to compare.
+Open `Example/KitestringExample.xcodeproj`. Listing, Basket, Trip (SwiftUI), Parcels and Gallery (UIKit)
+are standard screens. The wind button in each lists the lines that were added, and turns them off to compare.
 
 Launch arguments for measuring:
 
 - `-FrameMeter YES` logs frame times, and every turn that needs more than 8.3 ms.
-- `-Rehearse stays` (or `posters`, `player`, `clubs`, `island`, `nearby`) opens and closes a screen by itself.
+- `-Rehearse stays` (or `posters`, `player`, `parcels`, `clubs`, `island`, `nearby`, `search`, `trip`) opens and closes a screen by itself.
 - `-Pause 0.12` reverses each motion before it ends. `-Slow YES` lets you catch it by hand.
 
 Measure a Release build on a real iPhone. The simulator only runs at 60 Hz.
